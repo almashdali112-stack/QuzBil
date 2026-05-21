@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sonuçlar — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body {
+      background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary) 60%, #1565C0 100%);
+      min-height: 100vh;
+      color: #fff;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    .results-header {
+      text-align: center;
+      padding: 48px 24px 24px;
+      animation: fadeIn 0.5s ease;
+    }
+    .results-header h1 { color: #fff; font-size: 36px; margin-bottom: 8px; }
+    .results-header p { color: rgba(255,255,255,0.65); font-size: 16px; }
+
+    /* Podium */
+    .podium-section {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 16px;
+      padding: 0 24px 32px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .podium-item {
+      flex: 1;
+      text-align: center;
+      animation: slideUp 0.5s ease forwards;
+      opacity: 0;
+    }
+    .podium-item:nth-child(1) { animation-delay: 0.3s; }
+    .podium-item:nth-child(2) { animation-delay: 0.1s; }
+    .podium-item:nth-child(3) { animation-delay: 0.5s; }
+    @keyframes slideUp { from { opacity:0; transform: translateY(30px); } to { opacity:1; transform: translateY(0); } }
+
+    .podium-avatar { font-size: 40px; margin-bottom: 8px; }
+    .podium-name { font-size: 14px; font-weight: 700; margin-bottom: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .podium-score { font-size: 18px; font-weight: 900; color: var(--accent); margin-bottom: 8px; }
+    .podium-block {
+      border-radius: var(--radius) var(--radius) 0 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 12px;
+      font-size: 28px;
+    }
+    .podium-1 .podium-block { height: 130px; background: linear-gradient(180deg,#F59E0B,#D97706); }
+    .podium-2 .podium-block { height: 90px; background: linear-gradient(180deg,#94A3B8,#64748B); }
+    .podium-3 .podium-block { height: 70px; background: linear-gradient(180deg,#CD7C2E,#92400E); }
+    .podium-2 { order: -1; }
+
+    /* Stats Row */
+    .results-stats {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      padding: 0 24px 32px;
+    }
+    .result-stat {
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: var(--radius-xl);
+      padding: 20px 32px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    .result-stat .val { font-size: 36px; font-weight: 900; color: var(--accent); line-height: 1; }
+    .result-stat .lbl { font-size: 13px; opacity: 0.65; margin-top: 4px; }
+
+    /* Full Leaderboard */
+    .leaderboard-section {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .lb-title {
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 20px;
+      opacity: 0.9;
+    }
+    .lb-full-item {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+      animation: fadeIn 0.3s ease forwards;
+      backdrop-filter: blur(4px);
+    }
+    .lb-full-item:hover { background: rgba(255,255,255,0.14); }
+    .lb-full-rank {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.1);
+    }
+    .lb-full-rank.gold   { background: #F59E0B; }
+    .lb-full-rank.silver { background: #94A3B8; }
+    .lb-full-rank.bronze { background: #CD7C2E; }
+    .lb-full-avatar { font-size: 24px; flex-shrink: 0; }
+    .lb-full-name { flex: 1; font-weight: 700; font-size: 16px; }
+    .lb-full-correct { font-size: 13px; opacity: 0.6; }
+    .lb-full-score { font-size: 20px; font-weight: 900; color: var(--accent); }
+
+    /* Score bar */
+    .score-bar-wrap { flex: 1; max-width: 120px; display: none; }
+    @media (min-width: 600px) { .score-bar-wrap { display: block; } }
+    .score-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; }
+    .score-bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+
+    /* Actions */
+    .results-actions {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      padding: 32px 24px 0;
+      flex-wrap: wrap;
+    }
+
+    /* Confetti */
+    .confetti-container { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .results-header { padding: 32px 16px 16px; }
+      .results-header h1 { font-size: 24px; }
+      .podium-section { gap: 8px; padding: 0 12px 24px; }
+      .podium-item .podium-score { font-size: 14px; }
+      .podium-item .podium-name { font-size: 12px; }
+      .podium-1 .podium-block { height: 100px; }
+      .podium-2 .podium-block { height: 70px; }
+      .podium-3 .podium-block { height: 55px; }
+      .podium-block { font-size: 20px; }
+      .results-stats { gap: 12px; padding: 0 16px 24px; }
+      .result-stat { padding: 14px 20px; }
+      .result-stat .val { font-size: 28px; }
+      .leaderboard-section { padding: 0 16px; }
+      .lb-full-item { padding: 12px 14px; gap: 10px; }
+      .lb-full-name { font-size: 14px; }
+      .lb-full-score { font-size: 16px; }
+      .results-actions { padding: 24px 16px 0; gap: 10px; }
+      .results-actions .btn { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 400px) {
+      .podium-avatar { font-size: 28px; }
+      .result-stat { padding: 12px 14px; }
+      .result-stat .val { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+<div class="confetti-container" id="confetti"></div>
+
+<!-- Header -->
+<div class="results-header">
+  <div style="font-size:56px;margin-bottom:12px;">🏆</div>
+  <h1>Quiz Tamamlandı!</h1>
+  <p id="quizMeta">Yükleniyor...</p>
+</div>
+
+<!-- Podium -->
+<div class="podium-section" id="podiumSection">
+  <!-- popuplated by js -->
+</div>
+
+<!-- Stats -->
+<div class="results-stats">
+  <div class="result-stat">
+    <div class="val" id="statPlayers">0</div>
+    <div class="lbl">Katılımcı</div>
+  </div>
+  <div class="result-stat">
+    <div class="val" id="statTopScore">0</div>
+    <div class="lbl">En Yüksek Puan</div>
+  </div>
+</div>
+
+<!-- Full Leaderboard -->
+<div class="leaderboard-section">
+  <div class="lb-title">📊 Tam Sıralama</div>
+
+  <div id="leaderboardFull">
+    <!-- Populated by JS -->
+  </div>
+</div>
+
+<!-- Actions -->
+<div class="results-actions">
+  <a href="dashboard.html" class="btn btn-outline btn-lg btn-rounded" style="border-color:rgba(255,255,255,0.3);color:#fff;">
+    ← Dashboard'a Dön
+  </a>
+  <button class="btn btn-accent btn-lg btn-rounded" onclick="playAgain()">
+    🔄 Tekrar Oyna
+  </button>
+  <button class="btn btn-lg btn-rounded" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.2);" onclick="shareResults()">
+    📤 Sonuçları Paylaş
+  </button>
+</div>
+
+<script>
+  const sessionId = localStorage.getItem('session_id') || localStorage.getItem('active_session_id');
+  const quizId = localStorage.getItem('active_quiz_id');
+  const token = localStorage.getItem('quizbil_token'); // Might not be present for player, but leaderboard API is public
+  
+  if (!sessionId) {
+    window.location.href = 'index.html';
+  }
+
+  // FIX #6: مشاركة نتائج حقيقية من الـ API
+  let cachedResults = [];
+
+  async function loadResults() {
+    try {
+      const res = await fetch(`http://localhost:3000/api/game/leaderboard/${sessionId}`);
+      const data = await res.json();
+      cachedResults = data.leaderboard || [];
+
+      if (cachedResults.length === 0) {
+        document.getElementById('quizMeta').textContent = 'Sonuç bulunamadı.';
+        return;
+      }
+
+      document.getElementById('quizMeta').textContent = `${cachedResults.length} Katılımcı`;
+      renderPodium(cachedResults);
+      renderLeaderboard(cachedResults);
+      document.getElementById('statPlayers').textContent = cachedResults.length;
+      document.getElementById('statTopScore').textContent = cachedResults[0].score.toLocaleString();
+
+    } catch (error) {
+      console.error(error);
+      document.getElementById('quizMeta').textContent = 'Hata oluştu.';
+    }
+  }
+
+  function shareResults() {
+    if (cachedResults.length === 0) {
+      alert('Paylaşılacak sonuç yok.');
+      return;
+    }
+    const top3 = cachedResults.slice(0, 3).map((p, i) =>
+      `${['1️⃣','2️⃣','3️⃣'][i]} ${p.nickname} — ${p.score.toLocaleString()} puan`
+    ).join('\n');
+    const text = `🏆 QuizBil Quiz Sonuçları!\n\n${top3}\n\nquizbil.com'da oyna!`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('✅ Sonuçlar panoya kopyalandı!');
+      });
+    }
+  }
+
+  function renderPodium(results) {
+    const podiumEl = document.getElementById('podiumSection');
+    let html = '';
+
+    // 2nd Place
+    if (results[1]) {
+      html += `
+        <div class="podium-item podium-2">
+          <div class="podium-avatar">${results[1].avatar}</div>
+          <div class="podium-name">${results[1].nickname}</div>
+          <div class="podium-score">${results[1].score.toLocaleString()}</div>
+          <div class="podium-block">🥈</div>
+        </div>
+      `;
+    }
+    // 1st Place
+    if (results[0]) {
+      html += `
+        <div class="podium-item podium-1">
+          <div class="podium-avatar">${results[0].avatar}</div>
+          <div class="podium-name">${results[0].nickname}</div>
+          <div class="podium-score">${results[0].score.toLocaleString()}</div>
+          <div class="podium-block">🥇</div>
+        </div>
+      `;
+    }
+    // 3rd Place
+    if (results[2]) {
+      html += `
+        <div class="podium-item podium-3">
+          <div class="podium-avatar">${results[2].avatar}</div>
+          <div class="podium-name">${results[2].nickname}</div>
+          <div class="podium-score">${results[2].score.toLocaleString()}</div>
+          <div class="podium-block">🥉</div>
+        </div>
+      `;
+    }
+    
+    podiumEl.innerHTML = html;
+  }
+
+  function renderLeaderboard(results) {
+    const container = document.getElementById('leaderboardFull');
+    const maxScore = results[0].score || 1;
+
+    results.forEach((p, i) => {
+      const rankClass = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+      const rankLabel = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+      const pct = Math.round(p.score / maxScore * 100);
+
+      const el = document.createElement('div');
+      el.className = 'lb-full-item';
+      el.style.animationDelay = (i * 0.1) + 's';
+      el.innerHTML = `
+        <div class="lb-full-rank ${rankClass}">${rankLabel}</div>
+        <div class="lb-full-avatar">${p.avatar}</div>
+        <div class="lb-full-name">${p.nickname}</div>
+        <div class="score-bar-wrap">
+          <div class="score-bar"><div class="score-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="lb-full-score">${p.score.toLocaleString()}</div>
+      `;
+      container.appendChild(el);
+    });
+  }
+
+  loadResults();
+
+  // Confetti
+  function createConfetti() {
+    const colors = ['#F48220','#003B95','#10B981','#F59E0B','#EF4444','#8B5CF6'];
+    for (let i = 0; i < 80; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.width = (Math.random() * 8 + 6) + 'px';
+        el.style.height = (Math.random() * 8 + 6) + 'px';
+        el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        el.style.animationDuration = (Math.random() * 2 + 2) + 's';
+        el.style.animationDelay = '0s';
+        document.getElementById('confetti').appendChild(el);
+        setTimeout(() => el.remove(), 4000);
+      }, i * 30);
+    }
+  }
+
+  function playAgain() {
+    window.location.href = 'lobby.html';
+  }
+
+  function shareResults() {
+    const text = `Quiz\'i tamamladım! 🏆 QuizBil'de oynanan "Türkiye Coğrafyası" quiz sonuçları:\n1. Ahmet Y. - 4,800 puan\n2. Zeynep K. - 4,200 puan\n3. Mert A. - 3,750 puan`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      alert('Sonuçlar panoya kopyalandı!');
+    }
+  }
+
+  // Launch confetti on load
+  window.addEventListener('load', () => {
+    setTimeout(createConfetti, 500);
+  });
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+</html>

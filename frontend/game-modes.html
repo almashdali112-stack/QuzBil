@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oyun Modu — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--bg-gray); min-height: 100vh; }
+    .page-wrap { max-width: 960px; margin: 0 auto; padding: 40px 20px 80px; }
+
+    /* Header */
+    .mode-header { text-align: center; margin-bottom: 48px; }
+    .mode-header h1 { font-size: clamp(24px,4vw,36px); color: var(--primary); margin-bottom: 8px; }
+    .mode-header p { color: var(--text-muted); font-size: 16px; }
+
+    /* Section title */
+    .section-label {
+      font-size: 11px; font-weight: 800; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--text-muted);
+      margin: 40px 0 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* Mode grid */
+    .modes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    /* Mode card */
+    .mode-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 24px;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(.4,0,.2,1);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .mode-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.14);
+    }
+    .mode-card.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(59,130,246,0.15);
+      transform: translateY(-4px);
+    }
+    .mode-card .badge-new {
+      position: absolute; top: 14px; right: 14px;
+      background: var(--accent); color: #fff;
+      font-size: 10px; font-weight: 800; letter-spacing: 1px;
+      padding: 3px 8px; border-radius: 20px;
+      text-transform: uppercase;
+    }
+    .mode-icon {
+      font-size: 42px; margin-bottom: 14px;
+      display: block; line-height: 1;
+    }
+    .mode-name {
+      font-size: 18px; font-weight: 800; color: var(--text);
+      margin-bottom: 6px;
+    }
+    .mode-desc {
+      font-size: 13px; color: var(--text-muted); line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .mode-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 3px 10px;
+      border-radius: 20px; background: var(--bg-gray);
+      color: var(--text-muted);
+    }
+    .tag.fun { background: #FEF3C7; color: #D97706; }
+    .tag.hard { background: #FEE2E2; color: #DC2626; }
+    .tag.team { background: #DBEAFE; color: #1D4ED8; }
+    .tag.unique { background: #F3E8FF; color: #7C3AED; }
+
+    /* Difficulty section */
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media(max-width: 640px) { .diff-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .diff-card {
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      border: 2.5px solid transparent;
+      transition: all 0.2s;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .diff-card:hover { transform: translateY(-2px); }
+    .diff-card.selected { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(59,130,246,0.15); }
+    .diff-icon { font-size: 32px; margin-bottom: 8px; display: block; }
+    .diff-name { font-size: 15px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .diff-age { font-size: 12px; color: var(--text-muted); }
+
+    .diff-card.kids { --diff-color: #10B981; }
+    .diff-card.students { --diff-color: #3B82F6; }
+    .diff-card.professional { --diff-color: #8B5CF6; }
+    .diff-card.expert { --diff-color: #EF4444; }
+    .diff-card.selected { border-color: var(--diff-color); box-shadow: 0 0 0 4px rgba(0,0,0,0.08); }
+
+    /* Footer bar */
+    .start-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      z-index: 100;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+    }
+    .start-bar .summary { display: flex; align-items: center; gap: 12px; }
+    .selected-badge {
+      background: var(--primary); color: #fff;
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 13px; font-weight: 700;
+    }
+    .btn-start {
+      background: var(--accent); color: #fff;
+      padding: 14px 40px; border-radius: 50px;
+      font-size: 16px; font-weight: 800;
+      border: none; cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .btn-start:hover { transform: scale(1.04); background: #ea6800; }
+    .btn-back {
+      background: transparent; border: 2px solid var(--border);
+      color: var(--text); padding: 12px 24px; border-radius: 50px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-back:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Sparkle animation on selected */
+    @keyframes sparkle {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .mode-card.selected .mode-icon { animation: sparkle 0.4s ease; }
+
+    /* Kids mode special styling */
+    .mode-card.mode-kids-theme {
+      background: linear-gradient(135deg, #FFF9DB, #FFF);
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<div class="page-wrap">
+  <div class="mode-header">
+    <h1>🎮 Oyun Modu & Seviye Seç</h1>
+    <p>Bir oyun modu ve zorluk seviyesi seçerek oturumu başlat!</p>
+  </div>
+
+  <!-- ── GAME MODES ── -->
+  <div class="section-label">🕹️ Oyun Modları</div>
+  <div class="modes-grid" id="modesGrid">
+
+    <!-- Classic -->
+    <div class="mode-card selected" data-mode="classic" onclick="selectMode(this)">
+      <span class="mode-icon">⚡</span>
+      <div class="mode-name">Classic Quiz</div>
+      <div class="mode-desc">Klasik çoktan seçmeli format. Hız ve doğruluk puanı belirler.</div>
+      <div class="mode-tags">
+        <span class="tag">Hızlı</span>
+        <span class="tag">Herkes</span>
+      </div>
+    </div>
+
+    <!-- Speed Rush -->
+    <div class="mode-card" data-mode="speed_rush" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">🏎️</span>
+      <div class="mode-name">Speed Rush</div>
+      <div class="mode-desc">Puanlar saniyeler içinde 2000'den 0'a iner. İlk doğru cevap 2x puan alır!</div>
+      <div class="mode-tags">
+        <span class="tag fun">Heyecan</span>
+        <span class="tag">Hız</span>
+      </div>
+    </div>
+
+    <!-- Survivor -->
+    <div class="mode-card" data-mode="survivor" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">💀</span>
+      <div class="mode-name">Survivor</div>
+      <div class="mode-desc">Her soruda en düşük puanlı oyuncu elenir. Son kalan kazanır!</div>
+      <div class="mode-tags">
+        <span class="tag hard">Zorlu</span>
+        <span class="tag unique">Özgün</span>
+        <span class="tag fun">Dramatik</span>
+      </div>
+    </div>
+
+    <!-- Team Clash -->
+    <div class="mode-card" data-mode="team_clash" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">👥</span>
+      <div class="mode-name">Team Clash</div>
+      <div class="mode-desc">🔵 Mavi vs 🔴 Kırmızı takım! Puanlar toplanır, takım birlikte kazanır.</div>
+      <div class="mode-tags">
+        <span class="tag team">Takım</span>
+        <span class="tag fun">İş Birliği</span>
+      </div>
+    </div>
+
+    <!-- Blind Buzz -->
+    <div class="mode-card" data-mode="blind_buzz" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">🙈</span>
+      <div class="mode-name">Blind Buzz</div>
+      <div class="mode-desc">Soru kelime kelime ortaya çıkar. Kim önce BUZZ yaparsa hakkı olur!</div>
+      <div class="mode-tags">
+        <span class="tag unique">Benzersiz</span>
+        <span class="tag hard">Hız + Zeka</span>
+      </div>
+    </div>
+
+    <!-- Card Flip -->
+    <div class="mode-card" data-mode="card_flip" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">🃏</span>
+      <div class="mode-name">Card Flip</div>
+      <div class="mode-desc">8 kapalı kart, her birinde farklı puan. Joker kartı 2x puan verir!</div>
+      <div class="mode-tags">
+        <span class="tag fun">Sürpriz</span>
+        <span class="tag unique">Benzersiz</span>
+      </div>
+    </div>
+
+    <!-- Hot Potato -->
+    <div class="mode-card" data-mode="hot_potato" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">🥔</span>
+      <div class="mode-name">Hot Potato</div>
+      <div class="mode-desc">Rastgele seçilen oyuncu sahneye alınır. Yanlış cevap verirse puan kaybeder!</div>
+      <div class="mode-tags">
+        <span class="tag fun">Eğlenceli</span>
+        <span class="tag">Sınıf</span>
+      </div>
+    </div>
+
+    <!-- Number Guess -->
+    <div class="mode-card" data-mode="number_guess" onclick="selectMode(this)">
+      <div class="badge-new">YENİ</div>
+      <span class="mode-icon">🔢</span>
+      <div class="mode-name">Number Guess</div>
+      <div class="mode-desc">Sayısal soruları en yakın tahmin eden puan alır. Kimse tam yanlış olmaz!</div>
+      <div class="mode-tags">
+        <span class="tag">Strateji</span>
+        <span class="tag unique">Kapsayıcı</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── DIFFICULTY LEVELS ── -->
+  <div class="section-label">🎯 Zorluk Seviyesi</div>
+  <div class="diff-grid" id="diffGrid">
+
+    <div class="diff-card kids selected" data-diff="kids" onclick="selectDiff(this)">
+      <span class="diff-icon">🧒</span>
+      <div class="diff-name">Çocuklar</div>
+      <div class="diff-age">6–12 yaş</div>
+    </div>
+
+    <div class="diff-card students" data-diff="students" onclick="selectDiff(this)">
+      <span class="diff-icon">📚</span>
+      <div class="diff-name">Öğrenciler</div>
+      <div class="diff-age">13–18 yaş</div>
+    </div>
+
+    <div class="diff-card professional" data-diff="professional" onclick="selectDiff(this)">
+      <span class="diff-icon">💼</span>
+      <div class="diff-name">Profesyoneller</div>
+      <div class="diff-age">Yetişkinler</div>
+    </div>
+
+    <div class="diff-card expert" data-diff="expert" onclick="selectDiff(this)">
+      <span class="diff-icon">🧠</span>
+      <div class="diff-name">Uzman</div>
+      <div class="diff-age">İleri Seviye</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ── START BAR ── -->
+<div class="start-bar">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button class="btn-back" onclick="history.back()">← Geri</button>
+    <span id="selectedModeLabel" class="selected-badge">⚡ Classic Quiz</span>
+    <span id="selectedDiffLabel" class="selected-badge" style="background:var(--success);">🧒 Çocuklar</span>
+  </div>
+  <button class="btn-start" onclick="startGame()">
+    ▶ Oyunu Başlat
+  </button>
+</div>
+
+<script>
+  let selectedMode = 'classic';
+  let selectedDiff = 'kids';
+
+  const modeLabels = {
+    classic: '⚡ Classic Quiz',
+    speed_rush: '🏎️ Speed Rush',
+    survivor: '💀 Survivor',
+    team_clash: '👥 Team Clash',
+    blind_buzz: '🙈 Blind Buzz',
+    card_flip: '🃏 Card Flip',
+    hot_potato: '🥔 Hot Potato',
+    number_guess: '🔢 Number Guess'
+  };
+
+  const diffLabels = {
+    kids: '🧒 Çocuklar',
+    students: '📚 Öğrenciler',
+    professional: '💼 Profesyoneller',
+    expert: '🧠 Uzman'
+  };
+
+  function selectMode(card) {
+    document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedMode = card.dataset.mode;
+    document.getElementById('selectedModeLabel').textContent = modeLabels[selectedMode];
+  }
+
+  function selectDiff(card) {
+    document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedDiff = card.dataset.diff;
+    document.getElementById('selectedDiffLabel').textContent = diffLabels[selectedDiff];
+  }
+
+  function startGame() {
+    // Get quiz info from URL params or localStorage
+    const params = new URLSearchParams(window.location.search);
+    const quizId = params.get('quizId') || localStorage.getItem('selectedQuizId');
+    const pin = params.get('pin') || localStorage.getItem('currentPin');
+
+    if (!pin && !quizId) {
+      alert('Lütfen önce bir quiz seçin!');
+      return;
+    }
+
+    // Save selections
+    localStorage.setItem('gameMode', selectedMode);
+    localStorage.setItem('gameDifficulty', selectedDiff);
+
+    // Redirect to host page
+    window.location.href = `game-host.html?pin=${pin}&quizId=${quizId}&mode=${selectedMode}&diff=${selectedDiff}`;
+  }
+</script>
+
+<script src="assets/lang.js"></script>
+</body>
+</html>

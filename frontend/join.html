@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz'e Katıl — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, #1565C0 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .join-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: 52px 48px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow-xl);
+      text-align: center;
+      animation: fadeIn 0.4s ease;
+    }
+    .join-logo { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+    .join-logo .bil { color: var(--primary); }
+    .join-logo .quiz { color: var(--accent); }
+    .join-title {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--primary);
+      margin: 24px 0 8px;
+    }
+    .join-subtitle { color: var(--text-muted); font-size: 15px; margin-bottom: 36px; }
+
+    .pin-wrapper { margin-bottom: 28px; }
+    .pin-input-big {
+      width: 100%;
+      padding: 20px;
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 10px;
+      text-align: center;
+      border: 3px solid var(--border);
+      border-radius: var(--radius-lg);
+      color: var(--primary);
+      background: var(--bg-gray);
+      outline: none;
+      transition: var(--transition);
+    }
+    .pin-input-big:focus {
+      border-color: var(--accent);
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(244,130,32,0.12);
+    }
+    .pin-input-big.error { border-color: var(--error); animation: shake 0.4s ease; }
+    .pin-input-big.success { border-color: var(--success); }
+
+    .nickname-section { display: none; }
+    .nickname-section.show { display: block; animation: fadeIn 0.3s ease; }
+
+    .game-info-card {
+      background: var(--primary-light);
+      border: 1.5px solid var(--primary);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+    .game-info-card .game-title { font-size: 18px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+    .game-info-card .game-meta { font-size: 13px; color: var(--text-muted); }
+
+    .players-waiting {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--success);
+      font-weight: 600;
+      justify-content: center;
+      margin-top: 16px;
+    }
+    .players-waiting .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 1.5s ease infinite;
+    }
+
+    .back-home {
+      display: block;
+      text-align: center;
+      margin-top: 20px;
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+      transition: var(--transition);
+    }
+    .back-home:hover { color: #fff; }
+
+    .floating-shapes { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+    .shape {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+      animation: pulse 4s ease infinite;
+    }
+
+    @media (max-width: 480px) {
+      .join-card { padding: 32px 20px; }
+      .pin-input-big { font-size: 26px; letter-spacing: 6px; padding: 16px; }
+      .join-title { font-size: 22px; }
+      .join-subtitle { font-size: 14px; }
+      .game-info-card { padding: 14px 16px; }
+      .game-info-card .game-title { font-size: 16px; }
+      #avatarPicker { gap: 8px; }
+      #avatarPicker div { width: 42px; height: 42px; font-size: 20px; }
+    }
+    @media (max-width: 360px) {
+      .join-card { padding: 24px 16px; }
+      .pin-input-big { font-size: 22px; letter-spacing: 4px; }
+      #avatarPicker div { width: 36px; height: 36px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<!-- Background shapes -->
+<div class="floating-shapes">
+  <div class="shape" style="width:300px;height:300px;top:-100px;right:-100px;"></div>
+  <div class="shape" style="width:200px;height:200px;bottom:50px;left:-60px;animation-delay:1s;"></div>
+  <div class="shape" style="width:150px;height:150px;bottom:200px;right:50px;animation-delay:2s;"></div>
+</div>
+
+<div class="join-card" style="position:relative;z-index:1;">
+  <!-- Logo -->
+  <div class="join-logo">
+    <img src="assets/bilsoft.jpg" alt="Bilsoft Logo" style="height: 32px; border-radius: 6px;">
+  </div>
+
+  <!-- Step 1: PIN -->
+  <div id="step1">
+    <div class="join-title">🎮 Quiz'e Katıl!</div>
+    <div class="join-subtitle">PIN kodunu girerek anında başla</div>
+
+    <div id="alert-container"></div>
+
+    <div class="pin-wrapper">
+      <label class="form-label" style="text-align:left;">Quiz PIN Kodu</label>
+      <input
+        type="text"
+        class="pin-input-big"
+        id="pinInput"
+        placeholder="_ _ _ _ _ _"
+        maxlength="7"
+        inputmode="numeric"
+        autocomplete="off"
+      >
+      <div style="margin-top:10px;font-size:13px;color:var(--text-muted);">
+        6 haneli PIN kodunu gir. Host sana verecek!
+      </div>
+    </div>
+
+    <button class="btn btn-accent btn-block btn-xl btn-rounded" id="checkPinBtn">
+      PIN Doğrula →
+    </button>
+
+    <div style="margin-top:24px;padding-top:24px;border-top:1px solid var(--border);">
+      <p style="font-size:14px;color:var(--text-muted);margin-bottom:12px;">Hesabın var mı?</p>
+      <div style="display:flex;gap:10px;">
+        <a href="login.html" class="btn btn-outline btn-sm" style="flex:1;">Giriş Yap</a>
+        <a href="register.html" class="btn btn-primary btn-sm" style="flex:1;">Kayıt Ol</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Nickname -->
+  <div id="step2" class="nickname-section">
+    <div class="join-title">👤 Takma Ad Seç!</div>
+    <div class="join-subtitle">Skor tablosunda bu isimle görüneceksin</div>
+
+    <div class="game-info-card" id="gameInfoCard">
+      <div class="game-title" id="gameTitle">Quiz Adı Yükleniyor...</div>
+      <div class="game-meta" id="gameMeta">Yükleniyor...</div>
+    </div>
+
+    <div class="form-group" style="text-align:left;">
+      <label class="form-label">Takma Adın (Nickname)</label>
+      <input class="form-control" type="text" id="nicknameInput" placeholder="Süper Öğrenci 🌟" maxlength="20" style="font-size:18px;text-align:center;padding:14px;">
+    </div>
+
+    <!-- Avatar picker -->
+    <div style="margin-bottom:20px;">
+      <label class="form-label" style="text-align:left;display:block;margin-bottom:10px;">Avatar Seç</label>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;" id="avatarPicker">
+        <div class="avatar-option" onclick="selectAvatar(this,'🦁')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;border-color:var(--primary);">🦁</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🦊')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🦊</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🐼')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🐼</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🐯')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🐯</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🦅')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🦅</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🐉')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🐉</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🦄')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🦄</div>
+        <div class="avatar-option" onclick="selectAvatar(this,'🤖')" style="width:48px;height:48px;border-radius:50%;background:var(--primary-light);border:2px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:22px;transition:all 0.2s;">🤖</div>
+      </div>
+    </div>
+
+    <button class="btn btn-accent btn-block btn-xl btn-rounded" id="joinBtn">
+      🎮 Lobiye Katıl!
+    </button>
+
+    <div class="players-waiting" id="waitingInfo" style="display:none;">
+      <div class="dot"></div>
+      <span id="waitingCount">3</span> kişi zaten bekleniyor
+    </div>
+
+    <button onclick="goBack()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:13px;margin-top:16px;display:block;width:100%;">← Geri (PIN değiştir)</button>
+  </div>
+</div>
+
+<a href="index.html" class="back-home" style="position:relative;z-index:1;">← Ana sayfaya dön</a>
+
+<script>
+  let currentPin = '';
+  let selectedAvatar = '🦁';
+
+  // Format PIN input
+  document.getElementById('pinInput').addEventListener('input', function() {
+    let val = this.value.replace(/\D/g, '').slice(0, 6);
+    if (val.length > 3) val = val.slice(0,3) + ' ' + val.slice(3);
+    this.value = val;
+    this.classList.remove('error', 'success');
+  });
+
+  document.getElementById('pinInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('checkPinBtn').click();
+  });
+
+  document.getElementById('checkPinBtn').addEventListener('click', async function() {
+    const rawPin = document.getElementById('pinInput').value.replace(/\s/g, '');
+    if (rawPin.length !== 6) {
+      document.getElementById('pinInput').classList.add('error');
+      showAlert('Lütfen 6 haneli PIN kodunu girin.', 'error'); return;
+    }
+
+    this.innerHTML = '<div class="spinner"></div> Doğrulanıyor...';
+    this.disabled = true;
+
+    try {
+      const res = await fetch(`http://localhost:3000/api/quizzes/join/${rawPin}`);
+      const data = await res.json();
+      
+      this.innerHTML = 'PIN Doğrula →';
+      this.disabled = false;
+
+      if (res.ok) {
+        currentPin = rawPin;
+        const quiz = data.quiz;
+        document.getElementById('pinInput').classList.add('success');
+        document.getElementById('gameTitle').textContent = quiz.title;
+        document.getElementById('gameMeta').textContent = `📝 ${quiz.question_count} Soru`;
+        
+        // Switch to step 2
+        setTimeout(() => {
+          document.getElementById('step1').style.display = 'none';
+          document.getElementById('step2').classList.add('show');
+          document.getElementById('nicknameInput').focus();
+        }, 300);
+      } else {
+        document.getElementById('pinInput').classList.add('error');
+        showAlert(`❌ ${data.error || 'Geçersiz PIN kodu!'}`, 'error');
+      }
+    } catch(err) {
+      this.innerHTML = 'PIN Doğrula →';
+      this.disabled = false;
+      showAlert('Sunucu bağlantı hatası.', 'error');
+    }
+  });
+
+  document.getElementById('joinBtn').addEventListener('click', function() {
+    const nickname = document.getElementById('nicknameInput').value.trim();
+    if (!nickname) {
+      document.getElementById('nicknameInput').classList.add('error');
+      document.getElementById('nicknameInput').focus(); return;
+    }
+    localStorage.setItem('player_nickname', nickname);
+    localStorage.setItem('player_avatar', selectedAvatar);
+    localStorage.setItem('game_pin', currentPin);
+    window.location.href = `lobby.html?pin=${currentPin}&nickname=${encodeURIComponent(nickname)}`;
+  });
+
+  function selectAvatar(el, emoji) {
+    document.querySelectorAll('.avatar-option').forEach(a => a.style.borderColor = 'transparent');
+    el.style.borderColor = 'var(--accent)';
+    el.style.transform = 'scale(1.2)';
+    setTimeout(() => el.style.transform = 'scale(1)', 200);
+    selectedAvatar = emoji;
+  }
+
+  function goBack() {
+    document.getElementById('step2').classList.remove('show');
+    document.getElementById('step1').style.display = 'block';
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinInput').classList.remove('success', 'error');
+  }
+
+  function showAlert(msg, type) {
+    const container = document.getElementById('alert-container');
+    container.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+    setTimeout(() => container.innerHTML = '', 4000);
+  }
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+</html>

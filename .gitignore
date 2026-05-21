@@ -1,0 +1,44 @@
+# ========================
+# Node.js
+# ========================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+
+# ========================
+# Environment Variables (حساسة — لا ترفع!)
+# ========================
+.env
+.env.local
+.env.production
+
+# ========================
+# OS Files
+# ========================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========================
+# IDE Files
+# ========================
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ========================
+# Logs
+# ========================
+logs/
+*.log
+
+# ========================
+# Build outputs
+# ========================
+dist/
+build/

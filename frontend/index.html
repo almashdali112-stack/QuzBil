@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizBil — Etkileşimli Quiz Platformu</title>
+  <meta name="description" content="Bilsoft destekli quiz platformu. Quiz oluştur, katıl ve gerçek zamanlı sonuçları gör!">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--bg); }
+
+    /* ── Hero ── */
+    .hero {
+      min-height: calc(100vh - 68px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 60px;
+      padding: 60px 0;
+    }
+    .hero-text h1 { color: var(--primary); margin-bottom: 20px; }
+    .hero-text h1 span { color: var(--accent); }
+    .hero-text p { font-size: 18px; color: var(--text-muted); line-height: 1.7; margin-bottom: 36px; }
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+    .hero-visual {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-card-main {
+      background: var(--primary);
+      color: #fff;
+      border-radius: var(--radius-xl);
+      padding: 36px;
+      width: 340px;
+      box-shadow: var(--shadow-xl);
+      position: relative;
+      z-index: 2;
+    }
+    .hero-card-main .quiz-pin {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--accent);
+      text-align: center;
+      margin: 16px 0;
+    }
+    .hero-card-float {
+      position: absolute;
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid var(--border);
+    }
+    .hero-card-float.top-right { top: -20px; right: -30px; color: var(--success); }
+    .hero-card-float.bottom-left { bottom: -20px; left: -30px; color: var(--accent); }
+
+    /* ── Stat Strip ── */
+    .stat-strip {
+      background: var(--bg-gray);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 0;
+    }
+    .stats-grid { display: flex; gap: 0; }
+    .stat-item {
+      flex: 1;
+      text-align: center;
+      padding: 0 24px;
+    }
+    .stat-item + .stat-item { border-left: 1px solid var(--border); }
+    .stat-num { font-size: 32px; font-weight: 900; color: var(--primary); line-height: 1; }
+    .stat-num span { color: var(--accent); }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── Features ── */
+    .features { padding: 80px 0; background: #fff; }
+    .section-title { text-align: center; margin-bottom: 52px; }
+    .section-title h2 { margin-bottom: 12px; }
+    .section-title p { color: var(--text-muted); font-size: 17px; }
+    .feature-card {
+      padding: 28px;
+      border-radius: var(--radius-xl);
+      border: 1.5px solid var(--border);
+      transition: var(--transition-slow);
+      position: relative;
+      overflow: hidden;
+    }
+    .feature-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transform: scaleX(0);
+      transition: var(--transition-slow);
+    }
+    .feature-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .feature-card:hover::after { transform: scaleX(1); }
+    .feature-icon {
+      width: 54px; height: 54px;
+      background: var(--primary-light);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      margin-bottom: 18px;
+    }
+    .feature-card h4 { color: var(--primary); margin-bottom: 8px; }
+    .feature-card p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+
+    /* ── How It Works ── */
+    .how-it-works { padding: 80px 0; background: var(--bg-gray); }
+    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; position: relative; }
+    .steps::before {
+      content: '';
+      position: absolute;
+      top: 28px; left: 10%; right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--accent) 100%);
+    }
+    .step { text-align: center; }
+    .step-num {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+      border: 4px solid #fff;
+      box-shadow: 0 0 0 3px var(--primary);
+      position: relative;
+      z-index: 1;
+    }
+    .step:nth-child(2) .step-num, .step:nth-child(4) .step-num { background: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+    .step h5 { color: var(--primary); margin-bottom: 6px; }
+    .step p { color: var(--text-muted); font-size: 13px; }
+
+    /* ── CTA Section ── */
+    .cta-section {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #fff;
+      padding: 80px 0;
+      text-align: center;
+    }
+    .cta-section h2 { color: #fff; margin-bottom: 16px; }
+    .cta-section p { color: rgba(255,255,255,0.75); font-size: 18px; margin-bottom: 36px; }
+
+    /* ── Join Banner ── */
+    .join-banner {
+      background: linear-gradient(90deg, var(--accent-light), #fff);
+      border: 2px solid var(--accent);
+      border-radius: var(--radius-xl);
+      padding: 32px 40px;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      margin: 48px 0;
+    }
+    .join-banner-icon { font-size: 48px; flex-shrink: 0; }
+    .join-banner h3 { color: var(--primary); margin-bottom: 6px; }
+    .join-banner p { color: var(--text-muted); font-size: 14px; }
+    .join-banner .btn { flex-shrink: 0; }
+
+    /* ── Footer ── */
+    footer {
+      background: var(--bg-dark);
+      color: rgba(255,255,255,0.6);
+      padding: 28px 0;
+      text-align: center;
+      font-size: 14px;
+    }
+    footer strong { color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; text-align: center; }
+      .hero-visual { display: none; }
+      .hero-actions { justify-content: center; }
+      .steps { grid-template-columns: repeat(2, 1fr); }
+      .steps::before { display: none; }
+      .join-banner { flex-direction: column; text-align: center; }
+    }
+    @media (max-width: 768px) {
+      .hero { padding: 36px 0; gap: 32px; min-height: unset; }
+      .hero-text p { font-size: 15px; }
+      .features { padding: 48px 0; }
+      .how-it-works { padding: 48px 0; }
+      .cta-section { padding: 48px 0; }
+      .cta-section p { font-size: 15px; }
+      .section-title { margin-bottom: 32px; }
+      .section-title p { font-size: 15px; }
+      .join-banner { padding: 20px; margin: 24px 0; gap: 16px; }
+      .join-banner-icon { font-size: 36px; }
+      .join-banner h3 { font-size: 16px; }
+      .navbar-actions .btn-ghost { display: none; }
+    }
+    @media (max-width: 480px) {
+      .steps { grid-template-columns: 1fr; gap: 20px; }
+      .stat-strip { padding: 20px 0; }
+      .stat-num { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Top Accent Bar -->
+<div class="top-bar"></div>
+
+<!-- Mobile Nav Overlay -->
+<div class="mobile-nav-overlay" id="navOverlay" onclick="closeNav()"></div>
+
+<!-- Mobile Nav Drawer -->
+<div class="mobile-nav-drawer" id="navDrawer">
+  <div class="drawer-header">
+    <div class="drawer-brand">Quiz<span>Bil</span></div>
+    <button class="drawer-close" onclick="closeNav()">✕</button>
+  </div>
+  <a href="#features" onclick="closeNav()">⚡ Özellikler</a>
+  <a href="#how" onclick="closeNav()">❓ Nasıl Çalışır?</a>
+  <a href="join.html">🎮 Quiz'e Katıl</a>
+  <div class="drawer-divider"></div>
+  <a href="login.html">🔑 Giriş Yap</a>
+  <a href="register.html" style="background:var(--accent);color:#fff;font-weight:700;">✨ Ücretsiz Başla</a>
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="index.html" class="navbar-brand">
+    <span><img src="assets/bilsoft.jpg" alt="Bilsoft Logo" style="height: 32px; border-radius: 6px;"></span>
+  </a>
+  <div class="navbar-nav">
+    <a href="#features">Özellikler</a>
+    <a href="#how">Nasıl Çalışır?</a>
+    <a href="join.html">Quiz'e Katıl</a>
+  </div>
+  <div class="navbar-actions">
+    <button class="lang-toggle-btn" onclick="toggleLanguage()" style="background:transparent; border:1px solid var(--border); border-radius:30px; padding:6px 12px; cursor:pointer; font-weight:600; color:var(--text); transition:0.2s; margin-right:8px; font-size:12px;" title="Switch Language">🇹🇷 TR</button>
+    <a href="login.html" class="btn btn-ghost btn-sm">Giriş Yap</a>
+    <a href="register.html" class="btn btn-accent btn-sm btn-rounded">Ücretsiz Başla</a>
+    <button class="hamburger" id="hamburger" onclick="toggleNav()" aria-label="Menü">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<script>
+  function toggleNav() {
+    const drawer = document.getElementById('navDrawer');
+    const overlay = document.getElementById('navOverlay');
+    const hamburger = document.getElementById('hamburger');
+    drawer.classList.toggle('open');
+    overlay.classList.toggle('open');
+    hamburger.classList.toggle('open');
+    document.body.style.overflow = drawer.classList.contains('open') ? 'hidden' : '';
+  }
+  function closeNav() {
+    document.getElementById('navDrawer').classList.remove('open');
+    document.getElementById('navOverlay').classList.remove('open');
+    document.getElementById('hamburger').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+</script>
+
+<!-- Hero -->
+<div class="container">
+  <div class="hero animate-fade-in">
+    <div class="hero-text">
+      <div class="badge badge-accent" style="margin-bottom:16px;">🚀 Gerçek Zamanlı Quiz Platformu</div>
+      <h1>Quiz'ler ile<br>Öğrenmeyi <span>Eğlenceli</span><br>Hale Getir!</h1>
+      <p>Quiz oluştur, PIN ile davet et ve katılımcıların canlı skorlarını anlık olarak takip et. Eğitim ve değerlendirme hiç bu kadar eğlenceli olmamıştı.</p>
+      <div class="hero-actions">
+        <a href="register.html" class="btn btn-accent btn-xl btn-rounded">
+          ✨ Hemen Başla — Ücretsiz
+        </a>
+        <a href="join.html" class="btn btn-outline btn-xl btn-rounded">
+          🎮 Quiz'e Katıl
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-card-main">
+        <div style="font-size:13px;opacity:0.7;text-align:center;">Quiz PIN Kodu</div>
+        <div class="quiz-pin">483 921</div>
+        <div style="font-size:13px;opacity:0.7;text-align:center;margin-bottom:20px;">quizbil.com adresine git ve kodu gir</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;">
+            <span>🎯</span> <span style="font-size:14px;">Türkiye Coğrafyası</span>
+            <span style="margin-left:auto;background:var(--accent);padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;">10 Soru</span>
+          </div>
+          <div style="background:rgba(255,255,255,0.12);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;">
+            <span>👥</span> <span style="font-size:14px;opacity:0.8;">Katılımcı Bekleniyor...</span>
+            <div class="spinner" style="margin-left:auto;width:14px;height:14px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-card-float top-right">
+        ✅ <span>24 Katılımcı</span>
+      </div>
+      <div class="hero-card-float bottom-left">
+        🏆 <span>Skor: 4,800</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stat Strip -->
+<div class="stat-strip">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="stat-num">10<span>K+</span></div>
+        <div class="stat-label">Oluşturulan Quiz</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">250<span>K+</span></div>
+        <div class="stat-label">Katılımcı</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">98<span>%</span></div>
+        <div class="stat-label">Memnuniyet Oranı</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">5<span>M+</span></div>
+        <div class="stat-label">Cevaplanmış Soru</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Join Banner -->
+<div class="container">
+  <div class="join-banner">
+    <div class="join-banner-icon">🎮</div>
+    <div style="flex:1;">
+      <h3>Bir Quiz'e Katılmak İster misin?</h3>
+      <p>PIN kodunu öğren ve hemen katıl. Kayıt olmana bile gerek yok!</p>
+    </div>
+    <a href="join.html" class="btn btn-accent btn-lg btn-rounded">PIN ile Katıl →</a>
+  </div>
+</div>
+
+<!-- Features -->
+<section class="features" id="features">
+  <div class="container">
+    <div class="section-title">
+      <h2>Neden <span style="color:var(--accent)">QuizBil</span>?</h2>
+      <p>Öğretmenler, eğitmenler ve ekip yöneticileri için tasarlandı</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h4>Gerçek Zamanlı</h4>
+        <p>Socket.io teknolojisi ile cevaplar ve skorlar anlık olarak güncellenir. Bekleme yok!</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎨</div>
+        <h4>Kolay Quiz Oluştur</h4>
+        <p>Sürükle-bırak arayüzü ile dakikalar içinde quiz oluştur. Görseller ve zamanlayıcı ekle.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h4>Detaylı Raporlar</h4>
+        <p>Her quizin sonunda soru bazlı analiz, en yüksek scorlar ve başarı oranlarını gör.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h4>PIN ile Güvenli Giriş</h4>
+        <p>Her quiz oturumu için benzersiz PIN kodu. Sadece davet edilenler katılabilir.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📱</div>
+        <h4>Mobil Uyumlu</h4>
+        <p>Telefon, tablet veya bilgisayardan sorunsuz çalışır. Uygulama indirmeye gerek yok.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🏆</div>
+        <h4>Canlı Skor Tablosu</h4>
+        <p>Her soru sonrası sıralama güncellenir. Rekabetçi ortam öğrenmeyi hızlandırır.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="how-it-works" id="how">
+  <div class="container">
+    <div class="section-title">
+      <h2>Nasıl Çalışır?</h2>
+      <p>4 adımda quiz oturumu başlat</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h5>Quiz Oluştur</h5>
+        <p>Hesap oluştur ve sorularını ekle</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h5>PIN Paylaş</h5>
+        <p>Otomatik oluşan kodu katılımcılara gönder</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h5>Quiz'i Başlat</h5>
+        <p>Herkes hazır olunca soruları başlat</p>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <h5>Sonuçları Gör</h5>
+        <p>Canlı sıralama ve detaylı analiz</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Hemen Başla, Ücretsiz!</h2>
+    <p>Kredi kartı gerekmez. Dakikalar içinde ilk quiz'ini oluştur.</p>
+    <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;">
+      <a href="register.html" class="btn btn-accent btn-xl btn-rounded">✨ Hesap Oluştur</a>
+      <a href="join.html" class="btn btn-xl btn-rounded" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.3);">🎮 Quiz'e Katıl</a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <p>© 2024 <strong>QuizBil</strong> · Bilsoft Kurumsal Kit ile tasarlandı · Tüm hakları saklıdır</p>
+  </div>
+</footer>
+
+  <script src="assets/lang.js"></script>
+</body>
+</html>

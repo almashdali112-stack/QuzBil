@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kayıt Ol — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 60%, #1a5276 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: 44px 48px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: var(--shadow-xl);
+      animation: fadeIn 0.4s ease;
+    }
+    .auth-logo { text-align: center; margin-bottom: 28px; }
+    .auth-logo .brand { font-size: 26px; font-weight: 900; }
+    .auth-logo .brand .bil  { color: var(--primary); }
+    .auth-logo .brand .quiz { color: var(--accent); }
+    .password-strength { height: 4px; background: var(--border); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+    .strength-bar { height: 100%; width: 0; border-radius: 4px; transition: all 0.3s ease; }
+    .strength-weak   { width: 33%; background: var(--error); }
+    .strength-medium { width: 66%; background: var(--warning); }
+    .strength-strong { width: 100%; background: var(--success); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .back-home {
+      display: block; text-align: center;
+      margin-top: 20px;
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+      transition: var(--transition);
+    }
+    .back-home:hover { color: #fff; }
+    @media (max-width: 480px) {
+      .auth-card { padding: 32px 24px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<div class="auth-card">
+  <div class="auth-logo">
+    <div class="brand"><img src="assets/bilsoft.jpg" alt="Bilsoft Logo" style="height: 32px; border-radius: 6px;"></div>
+    <p style="color:var(--text-muted);font-size:14px;margin-top:6px;">Ücretsiz hesap oluştur</p>
+  </div>
+
+  <div style="font-size:22px;font-weight:800;color:var(--primary);margin-bottom:4px;">Aramıza Katıl! 🎉</div>
+  <div style="color:var(--text-muted);font-size:14px;margin-bottom:24px;">Dakikalar içinde quiz oluşturmaya başla</div>
+
+  <div id="alert-container"></div>
+
+  <form id="registerForm" novalidate>
+
+    <div class="form-group">
+      <label class="form-label" for="username">Kullanıcı Adı</label>
+      <input class="form-control" type="text" id="username" placeholder="ahmetyilmaz" required>
+      <div class="form-hint">Diğer kullanıcılar bu isimle sizi görecek</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="email">E-posta Adresi</label>
+      <input class="form-control" type="email" id="email" placeholder="ahmet@email.com" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="password">Şifre</label>
+      <div style="position:relative;">
+        <input class="form-control" type="password" id="password" placeholder="En az 8 karakter" required>
+        <button type="button" id="togglePwd" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;">👁</button>
+      </div>
+      <div class="password-strength"><div class="strength-bar" id="strengthBar"></div></div>
+      <div class="form-hint" id="strengthText"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="confirmPassword">Şifre Tekrar</label>
+      <input class="form-control" type="password" id="confirmPassword" placeholder="Şifreyi tekrar gir" required>
+    </div>
+
+    <label style="display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;cursor:pointer;">
+      <input type="checkbox" id="terms" style="margin-top:3px;accent-color:var(--accent);" required>
+      <span style="font-size:13px;color:var(--text-muted);">
+        <a href="#" style="color:var(--accent);font-weight:600;">Kullanım Koşulları</a>'nı ve
+        <a href="#" style="color:var(--accent);font-weight:600;">Gizlilik Politikası</a>'nı okudum, kabul ediyorum.
+      </span>
+    </label>
+
+    <button type="submit" class="btn btn-accent btn-block btn-lg" id="registerBtn">
+      Hesap Oluştur →
+    </button>
+  </form>
+
+  <p style="text-align:center;margin-top:24px;font-size:14px;color:var(--text-muted);">
+    Zaten hesabın var mı?
+    <a href="login.html" style="color:var(--primary);font-weight:700;">Giriş Yap →</a>
+  </p>
+</div>
+
+<a href="index.html" class="back-home">← Ana sayfaya dön</a>
+
+<script>
+  document.getElementById('togglePwd').addEventListener('click', function() {
+    const pwd = document.getElementById('password');
+    pwd.type = pwd.type === 'password' ? 'text' : 'password';
+    this.textContent = pwd.type === 'password' ? '👁' : '🙈';
+  });
+
+  document.getElementById('password').addEventListener('input', function() {
+    const val = this.value;
+    const bar = document.getElementById('strengthBar');
+    const txt = document.getElementById('strengthText');
+    bar.className = 'strength-bar';
+    if (val.length === 0) { txt.textContent = ''; return; }
+    if (val.length < 6) { bar.classList.add('strength-weak'); txt.textContent = '⚠️ Zayıf şifre'; txt.style.color='var(--error)'; }
+    else if (val.length < 10 || !/[A-Z]/.test(val) || !/[0-9]/.test(val)) { bar.classList.add('strength-medium'); txt.textContent = '⚡ Orta güçte şifre'; txt.style.color='var(--warning)'; }
+    else { bar.classList.add('strength-strong'); txt.textContent = '✅ Güçlü şifre'; txt.style.color='var(--success)'; }
+  });
+
+  document.getElementById('registerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('registerBtn');
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirmPwd = document.getElementById('confirmPassword').value;
+    const terms = document.getElementById('terms').checked;
+
+    if (!username || !email || !password) {
+      showAlert('Lütfen tüm alanları doldurun.', 'error'); return;
+    }
+    if (password !== confirmPwd) {
+      showAlert('Şifreler eşleşmiyor!', 'error'); return;
+    }
+    if (password.length < 8) {
+      showAlert('Şifre en az 8 karakter olmalıdır.', 'error'); return;
+    }
+    if (!terms) {
+      showAlert('Kullanım koşullarını kabul etmelisiniz.', 'error'); return;
+    }
+
+    btn.innerHTML = '<div class="spinner"></div> Hesap oluşturuluyor...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('http://localhost:3000/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, email, password })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showAlert(data.error || 'Kayıt başarısız.', 'error');
+        btn.innerHTML = 'Hesap Oluştur →';
+        btn.disabled = false;
+        return;
+      }
+
+      localStorage.setItem('quizbil_token', data.token);
+      localStorage.setItem('quizbil_user', JSON.stringify({ name: data.user.username, email: data.user.email, role: data.user.role }));
+      showAlert('Hesabınız oluşturuldu! Yönlendiriliyorsunuz...', 'success');
+      setTimeout(() => window.location.href = 'dashboard.html', 1200);
+    } catch (err) {
+      console.error(err);
+      showAlert('Sunucu bağlantı hatası.', 'error');
+      btn.innerHTML = 'Hesap Oluştur →';
+      btn.disabled = false;
+    }
+  });
+
+  function showAlert(msg, type) {
+    const container = document.getElementById('alert-container');
+    container.innerHTML = `<div class="alert alert-${type}">${type === 'error' ? '⚠️' : '✅'} ${msg}</div>`;
+    if (type !== 'success') setTimeout(() => container.innerHTML = '', 4000);
+  }
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+</html>

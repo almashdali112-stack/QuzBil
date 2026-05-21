@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--bg-gray); }
+
+    .layout { display: flex; min-height: 100vh; padding-top: 4px; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      background: var(--primary-dark);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 4px;
+      bottom: 0;
+      left: 0;
+      z-index: 100;
+      overflow-y: auto;
+    }
+    .sidebar-brand {
+      padding: 22px 24px;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .sidebar-brand .bil  { color: #fff; }
+    .sidebar-brand .quiz { color: var(--accent); }
+    .sidebar-brand .logo-icon { background: var(--accent); }
+    .sidebar-nav { flex: 1; padding: 16px 12px; }
+    .nav-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      padding: 12px 12px 6px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      color: rgba(255,255,255,0.7);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      margin-bottom: 2px;
+      text-decoration: none;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--accent); color: #fff; font-weight: 600; }
+    .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+    .nav-item .badge-nav {
+      margin-left: auto;
+      background: rgba(255,255,255,0.15);
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .nav-item.active .badge-nav { background: rgba(255,255,255,0.25); }
+    .sidebar-user {
+      padding: 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sidebar-user .name { font-size: 14px; font-weight: 600; color: #fff; }
+    .sidebar-user .role { font-size: 12px; color: rgba(255,255,255,0.5); }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 260px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top bar */
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 4px;
+      z-index: 50;
+    }
+    .topbar-title { font-size: 18px; font-weight: 800; color: var(--primary); }
+    .topbar-actions { display: flex; align-items: center; gap: 12px; }
+    .topbar-notif {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 16px;
+      position: relative;
+      transition: var(--transition);
+    }
+    .topbar-notif:hover { border-color: var(--primary); }
+    .notif-dot {
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 2px solid #fff;
+    }
+
+    /* Stats Row */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px 28px 0; }
+    .stat-card {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: var(--transition);
+    }
+    .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+    .stat-icon {
+      width: 48px; height: 48px;
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .stat-icon.blue   { background: var(--primary-light); }
+    .stat-icon.orange { background: var(--accent-light); }
+    .stat-icon.green  { background: #D1FAE5; }
+    .stat-icon.purple { background: #EDE9FE; }
+    .stat-card-val { font-size: 26px; font-weight: 900; color: var(--primary); line-height: 1; }
+    .stat-card-lbl { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+    .stat-card-change {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    /* Content Area */
+    .content-area { padding: 24px 28px; flex: 1; }
+
+    /* Quiz Grid */
+    .quiz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .quiz-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+      transition: var(--transition-slow);
+      cursor: pointer;
+    }
+    .quiz-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-4px); border-color: var(--primary); }
+    .quiz-card-cover {
+      height: 140px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      position: relative;
+    }
+    .quiz-card-cover .status-badge {
+      position: absolute;
+      top: 12px; right: 12px;
+    }
+    .quiz-card-body { padding: 18px; }
+    .quiz-card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .quiz-card-meta {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .quiz-card-meta span { display: flex; align-items: center; gap: 4px; }
+    .quiz-card-footer {
+      display: flex;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-gray);
+    }
+
+    /* Create Quiz Card */
+    .create-card {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      border-radius: var(--radius-xl);
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 280px;
+      cursor: pointer;
+      transition: var(--transition-slow);
+      color: #fff;
+      gap: 12px;
+    }
+    .create-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-xl); }
+    .create-card .plus {
+      width: 60px; height: 60px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+      transition: var(--transition);
+    }
+    .create-card:hover .plus { background: var(--accent); transform: rotate(90deg); }
+    .create-card h4 { color: #fff; }
+    .create-card p { color: rgba(255,255,255,0.65); font-size: 13px; }
+
+    /* Activity Feed */
+    .activity-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .activity-item:last-child { border-bottom: none; }
+    .activity-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    /* PIN Card */
+    .pin-display {
+      text-align: center;
+      padding: 24px;
+      background: var(--primary-dark);
+      border-radius: var(--radius-xl);
+      color: #fff;
+    }
+    .pin-display .pin-code {
+      font-size: 48px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: var(--accent);
+      margin: 8px 0;
+    }
+
+    /* Modal — Create Quiz */
+    #createModal .modal { max-width: 680px; }
+
+    /* Sidebar mobile drawer behavior */
+    @media (max-width: 900px) {
+      .sidebar {
+        left: -260px;
+        transition: left 0.3s ease;
+        z-index: 200;
+      }
+      .sidebar.open { left: 0; }
+      .sidebar-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,30,77,0.5);
+        z-index: 199;
+        backdrop-filter: blur(2px);
+      }
+      .sidebar-overlay.open { display: block; }
+      .main-content { margin-left: 0; }
+      .stats-row { grid-template-columns: repeat(2, 1fr); padding: 16px 16px 0; }
+      .topbar { padding: 0 16px; }
+      .topbar-title { font-size: 16px; }
+      .hamburger-dash { display: flex !important; }
+      .topbar-actions .btn-ghost { display: none; }
+      .bottom-grid { grid-template-columns: 1fr !important; }
+      .quiz-search { display: none; }
+      .content-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    }
+    @media (max-width: 600px) {
+      .stats-row { grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 12px 0; }
+      .stat-card { padding: 14px; gap: 10px; }
+      .stat-card-val { font-size: 20px; }
+      .stat-icon { width: 40px; height: 40px; font-size: 18px; }
+      .content-area { padding: 12px; }
+      .quiz-grid { grid-template-columns: 1fr; }
+      .create-card { min-height: 160px; }
+    }
+    @media (max-width: 400px) {
+      .stats-row { grid-template-columns: 1fr; }
+      .pin-display .pin-code { font-size: 36px; letter-spacing: 4px; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<!-- Sidebar Overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span><img src="assets/bilsoft.jpg" alt="Bilsoft Logo" style="height: 32px; border-radius: 6px;"></span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Genel</div>
+      <a href="dashboard.html" class="nav-item">
+        <span class="icon">📊</span> Dashboard
+      </a>
+      <a href="dashboard.html" class="nav-item">
+        <span class="icon">🎯</span> Quiz'lerim
+        <span class="badge-nav" id="quizCount">3</span>
+      </a>
+      <a href="create-quiz.html" class="nav-item">
+        <span class="icon">➕</span> Yeni Quiz Oluştur
+      </a>
+      <div class="nav-label" style="margin-top:8px;">Oturumlar</div>
+      <a href="#" class="nav-item">
+        <span class="icon">▶️</span> Aktif Oturumlar
+      </a>
+      <a href="history.html" class="nav-item">
+        <span class="icon">📁</span> Geçmiş
+      </a>
+      <div class="nav-label" style="margin-top:8px;">Ayarlar</div>
+      <a href="settings.html" class="nav-item active">
+        <span class="icon">⚙️</span> Hesap Ayarları
+      </a>
+      <a href="#" class="nav-item" id="logoutBtn">
+        <span class="icon">🚪</span> Çıkış Yap
+      </a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="avatar" id="sidebarAvatar">A</div>
+      <div>
+        <div class="name" id="sidebarName">Demo Kullanıcı</div>
+        <div class="role">Quiz Oluşturucu</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-content">
+    <!-- Topbar -->
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <!-- Hamburger (mobile only) -->
+        <button class="hamburger hamburger-dash" id="hamburgerDash"
+          onclick="toggleSidebar()" aria-label="Menü"
+          style="display:none;">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="topbar-title">Hesap Ayarları</div>
+      </div>
+      <div class="topbar-actions">
+
+        <button class="lang-toggle-btn" onclick="toggleLanguage()" style="background:transparent; border:1px solid var(--border); border-radius:30px; padding:6px 12px; cursor:pointer; font-weight:600; color:var(--text); transition:0.2s; margin-right:8px; font-size:12px;" title="Switch Language">🇹🇷 TR</button>
+        <a href="join.html" class="btn btn-ghost btn-sm">🎮 Quiz'e Katıl</a>
+        <a href="create-quiz.html" class="btn btn-accent btn-sm btn-rounded">+ Yeni Quiz</a>
+        <div class="topbar-notif">
+          🔔 <div class="notif-dot"></div>
+        </div>
+        <div class="avatar" style="cursor:pointer;" id="topAvatar">A</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    
+    
+    <div class="content-area">
+      <div class="flex-between content-header" style="margin-bottom:20px;">
+        <div>
+          <h3 style="margin-bottom:4px;">Hesap Ayarları</h3>
+          <p style="color:var(--text-muted);font-size:14px;">Profil bilgilerinizi ve şifrenizi buradan güncelleyebilirsiniz.</p>
+        </div>
+      </div>
+      
+      <div class="card" style="max-width: 600px;">
+        <div class="card-body">
+          <form id="settingsForm">
+            <div class="form-group">
+              <label class="form-label">Kullanıcı Adı</label>
+              <input type="text" class="form-control" id="setUsername" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">E-posta Adresi</label>
+              <input type="email" class="form-control" id="setEmail" required>
+            </div>
+            <div class="divider">Şifre Değiştir (İsteğe Bağlı)</div>
+            <div class="form-group">
+              <label class="form-label">Yeni Şifre</label>
+              <input type="password" class="form-control" id="setNewPassword" placeholder="Değiştirmek istemiyorsanız boş bırakın">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top: 20px;">Değişiklikleri Kaydet</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+  </div>
+</div>
+          </div>
+        </div>
+
+        <!-- Quick Launch -->
+        <div class="card">
+          <div class="card-header">
+            <h4 style="margin:0;">🚀 Hızlı Başlat</h4>
+          </div>
+          <div class="card-body">
+            <p style="font-size:14px;color:var(--text-muted);margin-bottom:16px;">Quiz seç ve anında PIN oluştur</p>
+            <select class="form-control" id="quickQuizSelect" style="margin-bottom:14px;">
+              <option value="">Quiz seçin...</option>
+            </select>
+            <button class="btn btn-accent btn-block btn-rounded" onclick="quickLaunch()">▶ Oturumu Başlat</button>
+            <div id="quickPinDisplay" style="display:none;margin-top:16px;">
+              <div class="pin-display">
+                <div style="font-size:13px;opacity:0.7;">Quiz PIN Kodu</div>
+                <div class="pin-code" id="quickPin">-</div>
+                <div style="font-size:12px;opacity:0.6;">quizbil.com adresine git ve kodu gir</div>
+              </div>
+              <a id="hostLink" href="#" class="btn btn-primary btn-block" style="margin-top:12px;">Oturumu Yönet →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h4 style="margin:0;color:var(--error);">🗑️ Quiz'i Sil</h4>
+      <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p>Bu quiz'i silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">İptal</button>
+      <button class="btn btn-danger" id="confirmDelete">Evet, Sil</button>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+  const token = localStorage.getItem('quizbil_token');
+  if (!token) window.location.href = 'login.html';
+
+  async function loadSettings() {
+    try {
+      // Setup user details
+      const userRes = await fetch('http://localhost:3000/api/auth/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!userRes.ok) throw new Error('Token geçersiz');
+      const userData = await userRes.json();
+      const user = userData.user;
+      
+      document.getElementById('sidebarName').textContent = user.username;
+      const initials = (user.username || 'U').split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+      document.getElementById('sidebarAvatar').textContent = initials;
+      document.getElementById('topAvatar').textContent = initials;
+
+      // Fill form
+      document.getElementById('setUsername').value = user.username;
+      document.getElementById('setEmail').value = user.email;
+
+    } catch (err) {
+      console.error(err);
+      localStorage.removeItem('quizbil_token');
+      window.location.href = 'login.html';
+    }
+  }
+
+  loadSettings();
+
+  document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button');
+    btn.textContent = 'Kaydediliyor...';
+    btn.disabled = true;
+
+    const username = document.getElementById('setUsername').value;
+    const email = document.getElementById('setEmail').value;
+    const password = document.getElementById('setNewPassword').value;
+
+    const body = { username, email };
+    if (password) body.password = password;
+
+    try {
+      const res = await fetch('http://localhost:3000/api/auth/settings', {
+        method: 'PUT',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      
+      if (res.ok) {
+        alert('Ayarlar başarıyla güncellendi!');
+        if (password) {
+            // Require relogin on password change
+            localStorage.removeItem('quizbil_token');
+            window.location.href = 'login.html';
+        } else {
+            location.reload();
+        }
+      } else {
+        alert(data.error || 'Hata oluştu.');
+      }
+    } catch (err) {
+      alert('Sunucu hatası.');
+    } finally {
+      btn.textContent = 'Değişiklikleri Kaydet';
+      btn.disabled = false;
+    }
+  });
+
+  function toggleSidebar() {
+    document.querySelector('.sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+    document.getElementById('hamburgerDash').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.querySelector('.sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+    document.getElementById('hamburgerDash').classList.remove('open');
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem('quizbil_token');
+    window.location.href = 'login.html';
+  });
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+
+
+</html>

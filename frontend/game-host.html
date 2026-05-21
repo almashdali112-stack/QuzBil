@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Host Ekranı — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--primary-dark); min-height: 100vh; color: #fff; display: flex; flex-direction: column; }
+
+    /* Top bar */
+    .host-topbar {
+      background: rgba(255,255,255,0.06);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .host-brand { font-size: 18px; font-weight: 900; }
+    .host-brand .quiz { color: var(--accent); }
+    .host-meta { display: flex; gap: 20px; align-items: center; }
+    .host-meta-item { text-align: center; }
+    .host-meta-item .val { font-size: 20px; font-weight: 800; }
+    .host-meta-item .lbl { font-size: 11px; opacity: 0.5; }
+
+    /* Main layout: question + leaderboard */
+    .host-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 0;
+    }
+
+    /* Question Panel */
+    .question-panel {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .q-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .q-tag {
+      background: rgba(255,255,255,0.1);
+      border-radius: var(--radius-full);
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* Big Timer */
+    .big-timer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .timer-big {
+      width: 72px;
+      height: 72px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 900;
+      box-shadow: 0 0 24px rgba(244,130,32,0.5);
+    }
+    .timer-big.warning { background: var(--error); box-shadow: 0 0 24px rgba(239,68,68,0.5); animation: pulse 0.5s ease infinite; }
+
+    /* Question Card */
+    .q-card {
+      background: rgba(255,255,255,0.08);
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      text-align: center;
+    }
+    .q-text-host {
+      font-size: clamp(18px, 2vw, 28px);
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.4;
+      margin-bottom: 24px;
+    }
+
+    /* Options host view */
+    .host-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .host-option {
+      padding: 16px 20px;
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .host-option .label {
+      width: 30px; height: 30px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .host-option .bar {
+      flex: 1;
+      height: 6px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-left: auto;
+    }
+    .host-option .bar-fill {
+      height: 100%;
+      background: rgba(255,255,255,0.5);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+    .host-option .answer-count { font-size: 13px; opacity: 0.7; margin-left: 4px; }
+    .host-opt-a { background: rgba(229,62,62,0.3); color: #FCA5A5; }
+    .host-opt-b { background: rgba(49,130,206,0.3); color: #93C5FD; }
+    .host-opt-c { background: rgba(56,161,105,0.3); color: #6EE7B7; }
+    .host-opt-d { background: rgba(214,158,46,0.3); color: #FDE68A; }
+
+    /* Controls */
+    .host-controls {
+      padding: 16px 28px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .host-controls .progress-info { font-size: 14px; opacity: 0.65; }
+
+    /* Leaderboard panel */
+    .leaderboard-panel {
+      background: rgba(0,0,0,0.25);
+      border-left: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+    }
+    .lb-header {
+      padding: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0.7;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .lb-list { flex: 1; padding: 12px; overflow-y: auto; }
+    .lb-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      margin-bottom: 4px;
+      transition: var(--transition);
+      background: rgba(255,255,255,0.04);
+    }
+    .lb-item:hover { background: rgba(255,255,255,0.08); }
+    .lb-rank {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      background: rgba(255,255,255,0.1);
+    }
+    .lb-rank.r1 { background: #F59E0B; color: #fff; }
+    .lb-rank.r2 { background: #94A3B8; color: #fff; }
+    .lb-rank.r3 { background: #CD7C2E; color: #fff; }
+    .lb-name { flex: 1; font-size: 14px; font-weight: 600; }
+    .lb-score { font-size: 14px; font-weight: 800; color: var(--accent); }
+
+    /* PIN bottom bar */
+    .pin-bottom {
+      background: rgba(255,255,255,0.06);
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      font-size: 14px;
+    }
+    .pin-bottom .pin-val {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 4px;
+    }
+
+    /* Answer feedback flash */
+    .answer-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .correct-flash { background: rgba(16,185,129,0.15); }
+    .answer-flash-content {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      padding: 40px 60px;
+      text-align: center;
+      box-shadow: var(--shadow-xl);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @media (max-width: 900px) {
+      .host-main { grid-template-columns: 1fr; }
+      .leaderboard-panel { display: none; }
+      .question-panel { padding: 16px; gap: 14px; }
+      .host-topbar { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+      .host-meta { gap: 12px; }
+      .host-meta-item .val { font-size: 16px; }
+      .q-card { padding: 20px 16px; }
+      .q-text-host { font-size: 17px; margin-bottom: 14px; }
+      .host-options { grid-template-columns: 1fr; gap: 8px; }
+      .host-option { padding: 12px 14px; font-size: 14px; }
+      .big-timer { scale: 0.85; }
+      .host-controls { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+      .host-controls .progress-info { width: 100%; text-align: center; }
+      #nextBtn { flex: 1; }
+      .pin-bottom { font-size: 12px; }
+      .pin-bottom .pin-val { font-size: 18px; }
+    }
+    @media (max-width: 480px) {
+      .host-meta { gap: 8px; }
+      .host-meta-item .val { font-size: 14px; }
+      .host-meta-item .lbl { font-size: 10px; }
+      .host-brand { font-size: 15px; }
+      .q-text-host { font-size: 15px; }
+      .timer-big { width: 56px; height: 56px; font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<!-- Top Bar -->
+<div class="host-topbar">
+  <div class="host-brand">Quiz<span class="quiz">Bil</span> <span style="opacity:0.5;font-weight:400;">· Host Ekranı</span></div>
+  <div class="host-meta">
+    <div class="host-meta-item">
+      <div class="val" id="topPlayerCount">5</div>
+      <div class="lbl">Oyuncu</div>
+    </div>
+    <div class="host-meta-item">
+      <div class="val" id="topAnswerCount">0</div>
+      <div class="lbl">Cevap</div>
+    </div>
+    <div class="host-meta-item">
+      <div class="val" style="color:var(--accent);" id="topQNum">1/5</div>
+      <div class="lbl">Soru</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="host-main">
+
+  <!-- Question Panel -->
+  <div class="question-panel">
+    <div class="q-header">
+      <div class="q-tag" id="qTag">Soru 1 / 5</div>
+      <div class="big-timer" id="timerSection">
+        <div class="timer-big" id="bigTimer">20</div>
+      </div>
+    </div>
+
+    <div class="q-card">
+      <div class="q-text-host" id="questionText">Türkiye'nin başkenti hangisidir?</div>
+      <div style="margin-bottom:20px;">
+        <div class="progress"><div class="progress-bar" id="timerBar" style="width:100%"></div></div>
+      </div>
+      <div class="host-options" id="hostOptionsContainer">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard -->
+  <div class="leaderboard-panel">
+    <div class="lb-header">🏆 Anlık Sıralama</div>
+    <div class="lb-list" id="lbList">
+      <!-- populated by JS -->
+    </div>
+    <div class="pin-bottom">
+      <span style="opacity:0.5;">PIN:</span>
+      <span class="pin-val" id="pinDisplay">483 921</span>
+      <span style="opacity:0.4;">quizbil.com</span>
+    </div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="host-controls">
+  <div class="progress-info" id="progressInfo">Cevap bekleniyor... 0/5</div>
+  <div style="display:flex;gap:12px;">
+    <button class="btn btn-ghost btn-sm" onclick="endGame()">⏹ Oyunu Bitir</button>
+    <button class="btn btn-accent btn-rounded" id="nextBtn" onclick="nextQuestion()">Sonraki Soru →</button>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const pin = params.get('pin') || localStorage.getItem('active_pin');
+  const sessionId = localStorage.getItem('active_session_id');
+  const token = localStorage.getItem('quizbil_token');
+  const quizId = localStorage.getItem('active_quiz_id');
+  
+  if (!pin || !token) window.location.href = 'dashboard.html';
+  document.getElementById('pinDisplay').textContent = pin.replace(/(\d{3})(\d{3})/, '$1 $2');
+
+  const socket = io('http://localhost:3000');
+  let questions = [];
+  let playersCount = 0;
+  let currentQ = 0;
+  let timerInterval = null;
+  let timeLeft = 0;
+  let answerCounts = [0, 0, 0, 0];
+  let totalAnswers = 0;
+
+  // Init
+  async function init() {
+    try {
+      // Get Quiz Details
+      const res = await fetch(`http://localhost:3000/api/quizzes/${quizId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error();
+      questions = data.quiz.questions;
+      
+      // Get Session Info
+      const sessRes = await fetch(`http://localhost:3000/api/game/session/${sessionId}`);
+      const sessData = await sessRes.json();
+      playersCount = sessData.session.player_count || 0;
+      document.getElementById('topPlayerCount').textContent = playersCount;
+      
+      socket.emit('join_room', { pin, role: 'host' });
+      
+      loadQuestion(0);
+      updateLeaderboard();
+    } catch(err) {
+      alert('Quiz verisi alınamadı');
+      window.location.href = 'dashboard.html';
+    }
+  }
+
+  socket.on('player_joined', (p) => {
+    playersCount++;
+    document.getElementById('topPlayerCount').textContent = playersCount;
+    document.getElementById('progressInfo').textContent = `Cevap bekleniyor... ${totalAnswers}/${playersCount}`;
+  });
+
+  // FIX #5: استقبل optionIdx من السيرفير وحدّث أشرطة التقدم لكل خيار
+  socket.on('player_answered', (data) => {
+    totalAnswers++;
+    document.getElementById('topAnswerCount').textContent = totalAnswers;
+    document.getElementById('progressInfo').textContent = `Cevap bekleniyor... ${totalAnswers}/${playersCount}`;
+
+    // تحديث شريط الخيار المحدد
+    if (data.optionIdx !== undefined && data.optionIdx >= 0 && data.optionIdx <= 3) {
+      answerCounts[data.optionIdx]++;
+      const bars  = ['barA','barB','barC','barD'];
+      const cnts  = ['cntA','cntB','cntC','cntD'];
+      const total = answerCounts.reduce((s, v) => s + v, 0);
+      answerCounts.forEach((cnt, i) => {
+        const pct = total > 0 ? Math.round(cnt / total * 100) : 0;
+        document.getElementById(bars[i]).style.width = pct + '%';
+        document.getElementById(cnts[i]).textContent = cnt;
+      });
+    }
+
+    // إذا أجاب الجميع انهِ الوقت
+    if (totalAnswers >= playersCount && playersCount > 0 && timeLeft > 0) {
+      timeLeft = 0;
+    }
+  });
+
+  function loadQuestion(idx) {
+    const q = questions[idx];
+    answerCounts = [0, 0, 0, 0];
+    totalAnswers = 0;
+
+    document.getElementById('questionText').textContent = q.question_text;
+    document.getElementById('qTag').textContent = `Soru ${idx+1} / ${questions.length}`;
+    document.getElementById('topQNum').textContent = `${idx+1}/${questions.length}`;
+    document.getElementById('topAnswerCount').textContent = '0';
+    document.getElementById('progressInfo').textContent = `Cevap bekleniyor... 0/${playersCount}`;
+
+    const container = document.getElementById('hostOptionsContainer');
+    if (q.question_type === 'quiz' || !q.question_type) {
+      container.style.gridTemplateColumns = '1fr 1fr';
+      container.innerHTML = ['A','B','C','D'].map((lbl, i) => `
+        <div class="host-option host-opt-${lbl.toLowerCase()}">
+          <span class="label">${lbl}</span>
+          <span id="opt${lbl}">${q.options[i].option_text}</span>
+          <div class="bar"><div class="bar-fill" id="bar${lbl}" style="width:0%"></div></div>
+          <span class="answer-count" id="cnt${lbl}">0</span>
+        </div>
+      `).join('');
+    } else if (q.question_type === 'true_false') {
+      container.style.gridTemplateColumns = '1fr 1fr';
+      container.innerHTML = ['Doğru', 'Yanlış'].map((lbl, i) => `
+        <div class="host-option" style="border-top-color: ${i===0 ? 'var(--success)' : 'var(--error)'}">
+          <span class="label" style="background: ${i===0 ? 'var(--success)' : 'var(--error)'}">${i===0 ? '✓' : '✗'}</span>
+          <span>${lbl}</span>
+          <div class="bar"><div class="bar-fill" id="bar${i===0?'A':'B'}" style="width:0%; background: ${i===0 ? 'var(--success)' : 'var(--error)'}"></div></div>
+          <span class="answer-count" id="cnt${i===0?'A':'B'}">0</span>
+        </div>
+      `).join('');
+    } else if (q.question_type === 'short_answer') {
+      container.style.gridTemplateColumns = '1fr';
+      container.innerHTML = `
+        <div style="padding: 20px; background:#f1f5f9; border-radius:12px; text-align:center;">
+          <h3 style="color:var(--text-muted);">Oyuncuların cevapları bekleniyor...</h3>
+          <div id="shortAnswerResult" style="display:none; margin-top:16px; font-size:24px; font-weight:800; color:var(--success);"></div>
+        </div>
+      `;
+    }
+
+    // Send to players
+    socket.emit('send_question', {
+      pin, 
+      question: {
+        id: q.id,
+        text: q.question_text,
+        question_type: q.question_type,
+        options: q.options.map(o => ({ id: o.id, text: o.option_text })),
+        time: q.time_limit
+      }
+    });
+
+    timeLeft = q.time_limit;
+    clearInterval(timerInterval);
+    updateTimer();
+    
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      updateTimer();
+      if (timeLeft <= 0) {
+        clearInterval(timerInterval);
+        const correctOptIdx = q.options.findIndex(o => o.is_correct);
+        revealCorrect(correctOptIdx);
+        updateLeaderboard();
+      }
+    }, 1000);
+  }
+
+  function updateTimer() {
+    const q = questions[currentQ];
+    const pct = timeLeft / q.time_limit * 100;
+    document.getElementById('bigTimer').textContent = timeLeft;
+    document.getElementById('timerBar').style.width = Math.max(pct, 0) + '%';
+    const timerEl = document.getElementById('bigTimer');
+    timerEl.classList.toggle('warning', timeLeft <= 5);
+  }
+
+  function revealCorrect(correctIdx) {
+    socket.emit('show_correct_answer', { pin, correctOption: correctIdx });
+    const q = questions[currentQ];
+    if (q.question_type === 'short_answer') {
+      document.getElementById('progressInfo').textContent = `✅ Süre doldu · Doğru Cevap:`;
+      const resEl = document.getElementById('shortAnswerResult');
+      if(resEl) {
+         resEl.style.display = 'block';
+         resEl.textContent = q.options[0].option_text;
+      }
+    } else {
+      document.getElementById('progressInfo').textContent = `✅ Süre doldu · Doğru: ${q.options[correctIdx].option_text}`;
+    }
+  }
+
+  function nextQuestion() {
+    clearInterval(timerInterval);
+    currentQ++;
+    if (currentQ >= questions.length) {
+      endGame();
+    } else {
+      loadQuestion(currentQ);
+    }
+  }
+
+  async function endGame() {
+    clearInterval(timerInterval);
+    try {
+      await fetch(`http://localhost:3000/api/game/end/${sessionId}`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      socket.emit('next_step', { pin, step: 'results' });
+      window.location.href = 'results.html';
+    } catch(err) {}
+  }
+
+  async function updateLeaderboard() {
+    try {
+      const res = await fetch(`http://localhost:3000/api/game/leaderboard/${sessionId}`);
+      const data = await res.json();
+      const lb = document.getElementById('lbList');
+      lb.innerHTML = data.leaderboard.map((p, i) => `
+        <div class="lb-item">
+          <div class="lb-rank ${i < 3 ? 'r'+(i+1) : ''}">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i+1}</div>
+          <span style="font-size:18px;">${p.avatar}</span>
+          <div class="lb-name">${p.nickname}</div>
+          <div class="lb-score">${p.score.toLocaleString()}</div>
+        </div>
+      `).join('');
+    } catch(err) {}
+  }
+
+  init();
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+</html>

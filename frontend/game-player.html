@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oyuncu Ekranı — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body {
+      background: var(--primary-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top info bar */
+    .game-topbar {
+      background: rgba(255,255,255,0.06);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .player-info { display: flex; align-items: center; gap: 10px; }
+    .player-score {
+      background: var(--accent);
+      color: #fff;
+      padding: 6px 18px;
+      border-radius: var(--radius-full);
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    /* Question area */
+    .question-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* Waiting screen */
+    .waiting-screen {
+      text-align: center;
+      color: #fff;
+    }
+    .waiting-screen .big-emoji { font-size: 80px; animation: bounce 1.5s ease infinite; }
+    .waiting-screen h2 { color: #fff; margin: 16px 0 8px; }
+    .waiting-screen p { color: rgba(255,255,255,0.6); }
+    .waiting-screen .nickname-display {
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 24px;
+      border-radius: var(--radius-full);
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-block;
+      margin-bottom: 24px;
+    }
+
+    /* Question card */
+    .question-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      width: 100%;
+      max-width: 700px;
+      overflow: hidden;
+      box-shadow: var(--shadow-xl);
+    }
+    .question-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .q-number { font-size: 13px; opacity: 0.7; }
+    .q-text {
+      font-size: clamp(16px, 2.5vw, 22px);
+      font-weight: 800;
+      color: var(--primary);        /* كان أبيض على أبيض — الآن أزرق داكن */
+      text-align: center;
+      padding: 24px 28px;
+      line-height: 1.4;
+      background: #fff;             /* خلفية بيضاء واضحة */
+    }
+
+    /* Timer */
+    .timer-display {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .timer-circle {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      font-weight: 900;
+      position: relative;
+    }
+    .timer-ring-svg {
+      position: absolute;
+      inset: 0;
+      transform: rotate(-90deg);
+    }
+    .timer-ring-track { fill: none; stroke: rgba(255,255,255,0.2); stroke-width: 3; }
+    .timer-ring-prog { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+
+    /* Options */
+    .options-area {
+      padding: 20px;
+    }
+    .option-grid { gap: 12px; }
+    .option-btn { min-height: 64px; font-size: 15px; padding: 16px 18px; }
+
+    /* Feedback */
+    .feedback-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      pointer-events: none;
+    }
+    .feedback-card {
+      text-align: center;
+      animation: fadeIn 0.3s ease;
+    }
+    .feedback-emoji { font-size: 96px; animation: bounce 0.5s ease; }
+    .feedback-msg {
+      font-size: 32px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.3);
+      margin-top: 8px;
+    }
+    .feedback-pts {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    /* Scoreboard mini */
+    .score-bump {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--accent);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: var(--radius-full);
+      font-weight: 800;
+      animation: fadeIn 0.3s ease;
+      z-index: 100;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      .game-topbar { padding: 10px 14px; }
+      .game-topbar .player-info div:first-child { font-size: 13px; }
+      .player-score { padding: 5px 12px; font-size: 15px; }
+      .question-area { padding: 12px; }
+      .question-card { border-radius: var(--radius-lg); }
+      .question-header { padding: 14px 16px; }
+      .q-text { font-size: 16px; padding: 18px 16px; }
+      .options-area { padding: 12px; }
+      .option-btn { min-height: 56px; font-size: 14px; padding: 12px 14px; gap: 8px; }
+      .option-btn .option-label { width: 28px; height: 28px; font-size: 12px; }
+      .timer-circle { width: 42px; height: 42px; font-size: 18px; }
+      .feedback-emoji { font-size: 72px; }
+      .feedback-msg { font-size: 26px; }
+      .feedback-pts { font-size: 16px; }
+    }
+    @media (max-width: 380px) {
+      .q-text { font-size: 14px; padding: 14px 12px; }
+      .option-btn { font-size: 13px; min-height: 50px; }
+      .game-topbar { flex-wrap: wrap; gap: 6px; }
+    }
+    .final-screen {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+      padding: 24px;
+    }
+    .rank-trophy { font-size: 96px; animation: bounce 1s ease; }
+    .final-rank { font-size: 80px; font-weight: 900; color: var(--accent); line-height: 1; }
+    .final-score { font-size: 28px; font-weight: 700; margin: 8px 0; }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<!-- Waiting Screen -->
+<div id="waitingScreen" class="question-area">
+  <div class="waiting-screen">
+    <div class="big-emoji">🎮</div>
+    <div class="nickname-display" id="myNickname">Oyuncu</div>
+    <h2>Oyun Başlamak Üzere!</h2>
+    <p>Host soruları başlatana kadar bekle...</p>
+    <div style="margin-top:24px;">
+      <div class="loading-dots" style="display:inline-flex;gap:8px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:var(--accent);animation:bounce 1.2s ease infinite;display:inline-block;"></span>
+        <span style="width:10px;height:10px;border-radius:50%;background:var(--accent);animation:bounce 1.2s 0.2s ease infinite;display:inline-block;"></span>
+        <span style="width:10px;height:10px;border-radius:50%;background:var(--accent);animation:bounce 1.2s 0.4s ease infinite;display:inline-block;"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Game Screen (hidden initially) -->
+<div id="gameScreen" style="display:none;flex:1;flex-direction:column;">
+  <!-- Top bar -->
+  <div class="game-topbar">
+    <div class="player-info">
+      <span style="font-size:22px;" id="topAvatar">🦁</span>
+      <div>
+        <div style="font-weight:700;font-size:15px;" id="topNickname">Oyuncu</div>
+        <div style="font-size:12px;opacity:0.6;">Sıralama: <span id="currentRank">#-</span></div>
+      </div>
+    </div>
+    <div style="text-align:center;">
+      <div style="font-size:12px;opacity:0.6;">Soru</div>
+      <div style="font-weight:800;font-size:16px;" id="qProgress">1 / 10</div>
+    </div>
+    <div class="player-score" id="scoreDisplay">0</div>
+  </div>
+
+  <!-- Question -->
+  <div class="question-area" id="questionArea" style="display:flex;">
+    <div class="question-card">
+      <div class="question-header">
+        <div>
+          <div class="q-number" id="qNumber">Soru 1</div>
+        </div>
+        <!-- Timer -->
+        <div class="timer-display">
+          <div class="timer-circle">
+            <svg class="timer-ring-svg" viewBox="0 0 48 48">
+              <circle class="timer-ring-track" cx="24" cy="24" r="21"/>
+              <circle class="timer-ring-prog" cx="24" cy="24" r="21" id="timerRing"
+                stroke-dasharray="132" stroke-dashoffset="0"/>
+            </svg>
+            <span id="timerText">30</span>
+          </div>
+        </div>
+      </div>
+      <!-- Question text -->
+      <div class="q-text" id="questionText">Soru yükleniyor...</div>
+      <!-- Progress bar -->
+      <div style="padding:0 28px 8px;">
+        <div class="progress"><div class="progress-bar" id="timerBar" style="width:100%"></div></div>
+      </div>
+      <!-- Options -->
+      
+      <!-- Options -->
+      <div class="options-area" id="optionsArea">
+        <div class="option-grid" id="optionGrid">
+          <!-- Dynamically filled based on question type -->
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Feedback Overlay -->
+<div class="feedback-overlay" id="feedbackOverlay" style="display:none;">
+  <div class="feedback-card">
+    <div class="feedback-emoji" id="feedbackEmoji">✅</div>
+    <div class="feedback-msg" id="feedbackMsg">Doğru!</div>
+    <div class="feedback-pts" id="feedbackPts">+500 puan</div>
+  </div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const pin = params.get('pin') || localStorage.getItem('active_pin');
+  const nickname = params.get('nickname') || localStorage.getItem('player_nickname') || 'Oyuncu';
+  const avatar = localStorage.getItem('player_avatar') || '🦁';
+  const playerId = localStorage.getItem('player_id');
+  const sessionId = localStorage.getItem('session_id');
+  const gameMode = localStorage.getItem('gameMode') || 'classic';
+  const gameDiff = localStorage.getItem('gameDifficulty') || 'students';
+
+  if (!pin || !playerId) window.location.href = 'join.html';
+
+  document.getElementById('myNickname').textContent = nickname;
+  document.getElementById('topNickname').textContent = nickname;
+  document.getElementById('topAvatar').textContent = avatar;
+
+  // Apply difficulty theme
+  const diffThemes = {
+    kids: { bg: 'linear-gradient(135deg,#065f46,#047857)', accent: '#10B981', emoji: '🧒' },
+    students: { bg: 'linear-gradient(135deg,#001E4D,#003B95)', accent: '#3B82F6', emoji: '📚' },
+    professional: { bg: 'linear-gradient(135deg,#3b0764,#6d28d9)', accent: '#8B5CF6', emoji: '💼' },
+    expert: { bg: 'linear-gradient(135deg,#7f1d1d,#dc2626)', accent: '#EF4444', emoji: '🧠' }
+  };
+  const theme = diffThemes[gameDiff] || diffThemes.students;
+  document.body.style.background = theme.bg;
+
+  const socket = io('http://localhost:3000');
+  
+  let currentQuestion = null;
+  let score = 0;
+  let timerInterval = null;
+  let answered = false;
+  let timeLeft = 0;
+  let startTime = 0;
+  let selectedOption = null;
+  let isEliminated = false;
+  let buzzGranted = false;
+  let speedRushInterval = null;
+
+  // ── Survivor: listen for elimination ──────────────────────────────────────
+  socket.on('player_eliminated', ({ playerId: eliminatedId, nickname: eliminatedNick, remainingCount }) => {
+    if (eliminatedId == playerId) {
+      isEliminated = true;
+      showEliminationScreen(eliminatedNick);
+    } else {
+      // Show toast to others
+      showToast(`💀 ${eliminatedNick} elendi! ${remainingCount} kişi kaldı`);
+    }
+  });
+
+  socket.on('survivor_winner', (winner) => {
+    if (winner && winner.nickname === nickname) {
+      showWinnerScreen();
+    }
+  });
+
+  // ── Blind Buzz ─────────────────────────────────────────────────────────────
+  socket.on('buzz_granted', () => {
+    buzzGranted = true;
+    document.getElementById('buzzBtn') && (document.getElementById('buzzBtn').style.display = 'none');
+    // Now show options to answer
+    document.getElementById('optionsArea') && (document.getElementById('optionsArea').style.display = 'block');
+    showToast('⚡ BUZZ! Cevap hakkın var!');
+  });
+
+  socket.on('buzz_denied', () => {
+    showToast('❌ Başkası daha hızlıydı!');
+  });
+
+  // ── Speed Rush: Visual countdown multiplier ─────────────────────────────────
+  function startSpeedRushBar(maxPts, timeLimit) {
+    const bar = document.getElementById('speedBar');
+    const pts = document.getElementById('speedPts');
+    if (!bar || !pts) return;
+    let elapsed = 0;
+    clearInterval(speedRushInterval);
+    speedRushInterval = setInterval(() => {
+      elapsed += 100;
+      const remaining = Math.max(0, maxPts - (maxPts * elapsed / (timeLimit * 1000)));
+      bar.style.width = (remaining / maxPts * 100) + '%';
+      pts.textContent = Math.round(remaining);
+      if (elapsed >= timeLimit * 1000) clearInterval(speedRushInterval);
+    }, 100);
+  }
+
+  // ── Hot Potato: Show when selected ─────────────────────────────────────────
+  socket.on('hot_potato_player', (player) => {
+    if (player.id == playerId) {
+      showToast('🥔 Sen seçildin! Cevapla!');
+      document.getElementById('optionsArea') && (document.getElementById('optionsArea').style.display = 'block');
+      document.getElementById('hotPotatoAlert') && (document.getElementById('hotPotatoAlert').style.display = 'block');
+    } else {
+      showToast(`🎲 ${player.nickname} seçildi!`);
+      document.getElementById('optionsArea') && (document.getElementById('optionsArea').style.display = 'none');
+    }
+  });
+
+  // ── Team scores update ──────────────────────────────────────────────────────
+  socket.on('team_scores_updated', (teams) => {
+    const teamBar = document.getElementById('teamBar');
+    if (!teamBar || teams.length < 2) return;
+    const t1 = teams[0] || { total_score: 0 };
+    const t2 = teams[1] || { total_score: 0 };
+    const total = (t1.total_score + t2.total_score) || 1;
+    const t1pct = Math.round(t1.total_score / total * 100);
+    teamBar.innerHTML = `
+      <div style="display:flex;gap:4px;align-items:center;padding:8px 16px;background:rgba(255,255,255,0.1);border-radius:50px;">
+        <span style="color:#60A5FA;font-weight:800;">🔵 ${t1.total_score}</span>
+        <div style="flex:1;background:#1e40af;border-radius:4px;height:8px;overflow:hidden;">
+          <div style="width:${t1pct}%;background:#60A5FA;height:100%;transition:width 0.5s;"></div>
+        </div>
+        <div style="flex:1;background:#991b1b;border-radius:4px;height:8px;overflow:hidden;">
+          <div style="width:${100-t1pct}%;background:#F87171;height:100%;transition:width 0.5s;"></div>
+        </div>
+        <span style="color:#F87171;font-weight:800;">${t2.total_score} 🔴</span>
+      </div>`;
+  });
+
+  function showEliminationScreen(nick) {
+    document.body.innerHTML = `
+      <div style="background:linear-gradient(135deg,#1a0000,#7f1d1d);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;">
+        <div style="font-size:100px;animation:bounce 0.5s ease;">💀</div>
+        <h2 style="color:#fff;font-size:36px;margin:16px 0 8px;">ELENDİN!</h2>
+        <p style="color:rgba(255,255,255,0.6);font-size:18px;margin-bottom:32px;">Bu soru için en düşük puanlıydın.<br>Daha dikkatli olmalıydın!</p>
+        <div style="background:rgba(255,255,255,0.1);border-radius:20px;padding:24px 48px;margin-bottom:32px;">
+          <div style="font-size:14px;opacity:0.6;">TOPLAM PUANIN</div>
+          <div style="font-size:56px;font-weight:900;color:#F48220;">${score.toLocaleString()}</div>
+        </div>
+        <a href="results.html" style="background:#F48220;color:#fff;padding:14px 36px;border-radius:50px;font-size:16px;font-weight:800;text-decoration:none;">📊 Sonuçları Gör</a>
+        <p style="margin-top:16px;color:rgba(255,255,255,0.4);font-size:13px;">Diğer oyuncular oynamaya devam ediyor...</p>
+      </div>`;
+  }
+
+  function showWinnerScreen() {
+    document.body.innerHTML = `
+      <div style="background:linear-gradient(135deg,#064e3b,#065f46);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;">
+        <div style="font-size:100px;animation:bounce 1s ease infinite;">🏆</div>
+        <h2 style="color:#FFD700;font-size:42px;font-weight:900;margin:16px 0 8px;">KAZANDIN!</h2>
+        <p style="font-size:20px;color:rgba(255,255,255,0.8);">Son Survivor sensin!</p>
+      </div>`;
+  }
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.8);color:#fff;padding:12px 24px;border-radius:50px;font-size:15px;font-weight:700;z-index:9999;animation:fadeIn 0.3s ease;white-space:nowrap;';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 3000);
+  }
+
+  socket.on('connect', () => {
+    // FIX #4: إذا عندنا playerId (إعادة اتصال) لا تُسجّل لاعب جديد في قاعدة البيانات
+    socket.emit('join_room', {
+      pin,
+      role: 'player',
+      nickname,
+      avatar,
+      playerId: playerId || null  // FIX #4: أرسل الـ playerId الموجود إن وُجد
+    });
+  });
+
+  socket.on('new_question', (question) => {
+    if (isEliminated) return;
+    document.getElementById('waitingScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'flex';
+    
+    currentQuestion = question;
+    answered = false;
+    selectedOption = null;
+    buzzGranted = false;
+    timeLeft = question.time || 20;
+    startTime = Date.now();
+    const mode = question.gameMode || gameMode;
+
+    document.getElementById('questionText').textContent = question.text;
+
+    // Show mission badge if special
+    const missionBadge = document.getElementById('missionBadge');
+    if (missionBadge) {
+      const missions = {
+        double_points: '🔥 2X PUAN!', speed_only: '⚡ HIZ SORUSU!', bonus_round: '⭐ BONUS!', normal: ''
+      };
+      missionBadge.textContent = missions[question.mission_type] || '';
+      missionBadge.style.display = question.mission_type !== 'normal' ? 'block' : 'none';
+    }
+
+    // ── Mode-specific UI ───────────────────────────────────────────────────
+    const grid = document.getElementById('optionGrid');
+    
+    // Blind Buzz mode: hide options until buzzed
+    if (mode === 'blind_buzz') {
+      grid.innerHTML = `
+        <div style="text-align:center;padding:24px;">
+          <button id="buzzBtn" onclick="buzzIn()" style="background:#F48220;color:#fff;border:none;border-radius:50%;width:140px;height:140px;font-size:48px;cursor:pointer;box-shadow:0 8px 32px rgba(244,130,32,0.5);transition:transform 0.1s;" onmousedown="this.style.transform='scale(0.92)'" onmouseup="this.style.transform='scale(1)'">🔔</button>
+          <p style="color:rgba(255,255,255,0.7);margin-top:16px;font-size:14px;">Soruyu tanıyınca BUZZ yap!</p>
+        </div>
+      `;
+      grid.style.gridTemplateColumns = '1fr';
+      // Reveal question word by word
+      revealWordByWord(question.text);
+      startTimerOnly(timeLeft, question.time);
+      return;
+    }
+
+    // Number Guess mode
+    if (question.question_type === 'number_guess') {
+      grid.innerHTML = `
+        <div style="background:rgba(255,255,255,0.1);padding:24px;border-radius:20px;text-align:center;">
+          <p style="color:rgba(255,255,255,0.8);margin-bottom:12px;font-size:15px;">En yakın tahmini yaz:</p>
+          <input type="number" id="numberInput" placeholder="Tahminin..." style="width:100%;padding:18px;font-size:24px;border-radius:12px;border:3px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.15);color:#fff;text-align:center;margin-bottom:16px;">
+          <button class="btn btn-accent btn-block" style="font-size:18px;padding:16px;border-radius:12px;" onclick="submitNumberGuess()">📤 Gönder</button>
+        </div>
+      `;
+      grid.style.gridTemplateColumns = '1fr';
+      startTimerOnly(timeLeft, question.time);
+      return;
+    }
+
+    // Hot Potato mode: hide options until selected
+    if (mode === 'hot_potato') {
+      grid.innerHTML = `
+        <div id="hotPotatoAlert" style="text-align:center;padding:32px;display:none;">
+          <div style="font-size:64px;">🥔</div>
+          <p style="color:#F48220;font-size:20px;font-weight:800;">SEN SEÇİLDİN! HEMEN CEVAPLA!</p>
+        </div>
+      `;
+      grid.style.gridTemplateColumns = '1fr';
+      // Show the real options below
+      renderOptions(question, grid, true);
+      startTimerOnly(timeLeft, question.time);
+      return;
+    }
+
+    // Speed Rush: show point countdown bar
+    if (mode === 'speed_rush') {
+      const speedHtml = `
+        <div style="background:rgba(255,255,255,0.1);border-radius:12px;padding:10px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px;">
+          <span style="color:rgba(255,255,255,0.7);font-size:12px;font-weight:700;">PUAN:</span>
+          <div style="flex:1;background:rgba(255,255,255,0.1);border-radius:4px;height:10px;overflow:hidden;">
+            <div id="speedBar" style="width:100%;height:100%;background:linear-gradient(90deg,#F48220,#ef4444);transition:width 0.1s;"></div>
+          </div>
+          <span id="speedPts" style="color:#F48220;font-weight:900;font-size:16px;min-width:50px;text-align:right;">${question.points || 1000}</span>
+        </div>`;
+      document.getElementById('optionsArea').insertAdjacentHTML('beforebegin', speedHtml);
+      startSpeedRushBar(question.points || 1000, timeLeft);
+    }
+
+    // Standard options rendering
+    renderOptions(question, grid, false);
+    grid.style.gridTemplateColumns = question.question_type === 'short_answer' ? '1fr' : '1fr 1fr';
+
+    // Timer
+    startTimerOnly(timeLeft, question.time);
+  });
+
+  function renderOptions(question, grid, append) {
+    let html = '';
+    if (question.question_type === 'quiz' || !question.question_type) {
+      const labels = ['A','B','C','D'];
+      const colors = ['opt-a','opt-b','opt-c','opt-d'];
+      (question.options || []).forEach((opt, i) => {
+        html += `<button class="option-btn ${colors[i]}" id="opt${labels[i]}" data-id="${opt.id}" onclick="submitAnswer(${i})"><span class="option-label">${labels[i]}</span> <span>${opt.text}</span></button>`;
+      });
+    } else if (question.question_type === 'true_false') {
+      html = `
+        <button class="option-btn" id="optA" data-id="${question.options[0].id}" onclick="submitAnswer(0)" style="background:var(--success);color:white;justify-content:center;border:none;font-size:22px;font-weight:800;">✅ Doğru</button>
+        <button class="option-btn" id="optB" data-id="${question.options[1].id}" onclick="submitAnswer(1)" style="background:var(--error);color:white;justify-content:center;border:none;font-size:22px;font-weight:800;">❌ Yanlış</button>`;
+    } else if (question.question_type === 'short_answer') {
+      html = `<div style="background:rgba(255,255,255,0.1);padding:20px;border-radius:16px;text-align:center;"><input type="text" id="shortAnswerInput" placeholder="Cevabınızı yazın..." style="width:100%;padding:16px;font-size:18px;border-radius:12px;border:2px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;text-align:center;margin-bottom:16px;"><button class="btn btn-accent btn-block" style="font-size:18px;padding:16px;" onclick="submitTextAnswer()">Gönder ✓</button></div>`;
+    }
+    if (append) {
+      grid.innerHTML += html;
+    } else {
+      grid.innerHTML = html;
+    }
+  }
+
+  function revealWordByWord(text) {
+    const words = text.split(' ');
+    let idx = 0;
+    document.getElementById('questionText').textContent = '';
+    const interval = setInterval(() => {
+      if (idx >= words.length) { clearInterval(interval); return; }
+      document.getElementById('questionText').textContent += (idx > 0 ? ' ' : '') + words[idx];
+      idx++;
+    }, 800);
+  }
+
+  window.buzzIn = function() {
+    if (answered) return;
+    socket.emit('buzz_in', { pin, playerId, questionId: currentQuestion.id });
+    document.getElementById('buzzBtn').disabled = true;
+    document.getElementById('buzzBtn').style.opacity = '0.4';
+  };
+
+  window.submitNumberGuess = function() {
+    if (answered) return;
+    const val = document.getElementById('numberInput').value;
+    if (!val) return;
+    answered = true;
+    const responseTime = parseFloat(((Date.now() - startTime) / 1000).toFixed(2));
+    socket.emit('submit_answer', { pin, playerId, questionId: currentQuestion.id, responseTime, numberGuess: val, gameMode });
+    showToast('📤 Tahmin gönderildi!');
+  };
+
+  function startTimerOnly(t, total) {
+    clearInterval(timerInterval);
+    clearInterval(speedRushInterval);
+    updateTimer(t, total);
+    timerInterval = setInterval(() => {
+      t--;
+      updateTimer(t, total);
+      if (t <= 0) { clearInterval(timerInterval); }
+    }, 1000);
+  }
+
+  socket.on('correct_answer', (data) => {
+    clearInterval(timerInterval);
+    const correctIdx = data.correctOption;
+    let isCorrect = (selectedOption === correctIdx);
+    
+    // Calculate points only if answered
+    let pts = 0;
+    if (answered && selectedOption !== null && isCorrect) {
+       const responseTime = (Date.now() - startTime) / 1000;
+       const maxTime = currentQuestion.time;
+       pts = Math.max(100, Math.round(500 * (1 - responseTime / maxTime)));
+    }
+    
+    // Highlight options
+    if (currentQuestion.question_type !== 'short_answer') {
+      const optIds = currentQuestion.question_type === 'true_false' ? ['optA', 'optB'] : ['optA','optB','optC','optD'];
+      optIds.forEach((id, i) => {
+        const btn = document.getElementById(id);
+        if(!btn) return;
+        btn.disabled = true;
+        if (i === correctIdx) btn.classList.add('correct');
+        else if (i === selectedOption && !isCorrect) btn.classList.add('wrong');
+        else btn.style.opacity = '0.4';
+      });
+    }
+
+    if (isCorrect && pts > 0) {
+      score += pts;
+      document.getElementById('scoreDisplay').textContent = score.toLocaleString();
+    }
+
+    showFeedback(isCorrect, pts);
+    
+    // Hide feedback after 3s and show waiting
+    setTimeout(() => {
+      hideFeedback();
+      document.getElementById('gameScreen').style.display = 'none';
+      document.getElementById('waitingScreen').style.display = 'block';
+    }, 3000);
+  });
+
+  // FIX #3: استقبل تحديث النقاط من السيرفير مباشرة
+  socket.on('score_update', ({ isCorrect, pointsEarned }) => {
+    if (isCorrect && pointsEarned > 0) {
+      score += pointsEarned;
+      document.getElementById('scoreDisplay').textContent = score.toLocaleString();
+      // عرض تأثير بصري للنقاط
+      const bump = document.createElement('div');
+      bump.className = 'score-bump';
+      bump.textContent = `+${pointsEarned.toLocaleString()} نقطة`;
+      document.body.appendChild(bump);
+      setTimeout(() => bump.remove(), 2000);
+    }
+  });
+
+  socket.on('step_changed', (step) => {
+    if (step === 'results') {
+      showFinalScreen();
+    }
+  });
+
+  function updateTimer(remaining, total) {
+    document.getElementById('timerText').textContent = Math.max(0, remaining);
+    const pct = remaining / total;
+    const circumference = 132;
+    document.getElementById('timerRing').style.strokeDashoffset = circumference * (1 - Math.max(0, pct));
+    document.getElementById('timerBar').style.width = (Math.max(0, pct) * 100) + '%';
+    if (remaining <= 5) {
+      document.getElementById('timerText').style.color = '#EF4444';
+      document.getElementById('timerRing').style.stroke = '#EF4444';
+    } else {
+      document.getElementById('timerText').style.color = '#fff';
+      document.getElementById('timerRing').style.stroke = 'var(--accent)';
+    }
+  }
+
+  window.submitTextAnswer = function() {
+    if (answered) return;
+    const input = document.getElementById('shortAnswerInput');
+    const answerText = input.value.trim();
+    if (!answerText) return;
+
+    answered = true;
+    input.disabled = true;
+    event.target.disabled = true;
+    event.target.textContent = 'Gönderildi!';
+    event.target.style.background = 'var(--success)';
+
+    const responseTime = parseFloat(((Date.now() - startTime) / 1000).toFixed(2));
+
+    socket.emit('submit_answer', {
+      pin,
+      playerId,
+      questionId: currentQuestion.id,
+      optionId: null,
+      optionIdx: 0,
+      responseTime,
+      answerText
+    });
+  };
+
+  window.submitAnswer = function(optIdx) {
+    if (answered) return;
+    answered = true;
+    selectedOption = optIdx;
+
+    const responseTime = parseFloat(((Date.now() - startTime) / 1000).toFixed(2));
+
+    const optIds = currentQuestion.question_type === 'true_false' ? ['optA','optB'] : ['optA','optB','optC','optD'];
+    const selectedBtnId = optIds[optIdx];
+    const optionId = document.getElementById(selectedBtnId).dataset.id;
+
+    // تحديث الواجهة - تعتيم باقي الخيارات
+    optIds.forEach(id => {
+      const btn = document.getElementById(id);
+      btn.disabled = true;
+      if (id !== selectedBtnId) btn.style.opacity = '0.4';
+      else btn.classList.add('selected');
+    });
+
+    socket.emit('submit_answer', {
+      pin, playerId,
+      questionId: currentQuestion.id,
+      optionId, optionIdx: optIdx,
+      responseTime, gameMode
+    });
+  }
+
+  function showFeedback(correct, pts) {
+    const overlay = document.getElementById('feedbackOverlay');
+    if (selectedOption === null) {
+      document.getElementById('feedbackEmoji').textContent = '⏳';
+      document.getElementById('feedbackMsg').textContent = 'Süre Doldu!';
+      document.getElementById('feedbackPts').textContent = 'Cevap vermedin';
+    } else {
+      document.getElementById('feedbackEmoji').textContent = correct ? '🎉' : '❌';
+      document.getElementById('feedbackMsg').textContent = correct ? 'Doğru!' : 'Yanlış!';
+      document.getElementById('feedbackPts').textContent = correct ? `+${pts} puan` : 'Puan yok';
+    }
+    overlay.style.display = 'flex';
+  }
+
+  function hideFeedback() {
+    document.getElementById('feedbackOverlay').style.display = 'none';
+  }
+
+  function showFinalScreen() {
+    document.body.innerHTML = `
+      <div class="final-screen" style="background:linear-gradient(135deg,#001E4D,#003B95);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px;">
+        <div style="font-size:88px;animation:bounce 1s ease;">🏆</div>
+        <h2 style="color:#fff;margin:16px 0 4px;font-size:32px;">Quiz Bitti!</h2>
+        <div style="font-size:20px;color:rgba(255,255,255,0.7);margin-bottom:24px;">Tebrikler, ${nickname}!</div>
+        <div style="background:rgba(255,255,255,0.1);border-radius:20px;padding:32px 48px;margin-bottom:24px;">
+          <div style="font-size:14px;opacity:0.6;text-transform:uppercase;letter-spacing:2px;">Toplam Puanın</div>
+          <div style="font-size:72px;font-weight:900;color:#F48220;line-height:1;">${score.toLocaleString()}</div>
+        </div>
+        <a href="results.html" style="background:#F48220;color:#fff;padding:16px 40px;border-radius:100px;font-size:18px;font-weight:800;text-decoration:none;box-shadow:0 8px 32px rgba(244,130,32,0.4);">🏆 Skor Tablosunu Gör →</a>
+        <a href="join.html" style="margin-top:16px;color:rgba(255,255,255,0.6);font-size:14px;text-decoration:none;">Başka bir quiz'e katıl</a>
+      </div>`;
+  }
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+</html>

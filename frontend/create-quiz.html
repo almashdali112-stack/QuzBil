@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz Oluştur — QuizBil</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--bg-gray); }
+    .page-layout { display: flex; min-height: 100vh; padding-top: 4px; }
+
+    /* Sidebar same as dashboard */
+    .sidebar {
+      width: 260px; background: var(--primary-dark); color: #fff;
+      display: flex; flex-direction: column;
+      position: fixed; top: 4px; bottom: 0; left: 0; z-index: 100; overflow-y: auto;
+    }
+    .sidebar-brand { padding: 22px 24px; font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .sidebar-brand .quiz { color: var(--accent); }
+    .sidebar-nav { flex: 1; padding: 16px 12px; }
+    .nav-label { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255,255,255,0.35); padding: 12px 12px 6px; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-sm); color: rgba(255,255,255,0.7); font-size: 14px; font-weight: 500; text-decoration: none; transition: var(--transition); margin-bottom: 2px; }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-item.active { background: var(--accent); color: #fff; }
+    .sidebar-user { padding: 16px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 10px; }
+    .sidebar-user .name { font-size: 14px; font-weight: 600; color: #fff; }
+    .sidebar-user .role { font-size: 12px; color: rgba(255,255,255,0.5); }
+
+    .main-content { margin-left: 260px; flex: 1; display: flex; flex-direction: column; }
+
+    /* Topbar */
+    .topbar { background: #fff; border-bottom: 1px solid var(--border); padding: 0 28px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 4px; z-index: 50; }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .topbar-title { font-size: 18px; font-weight: 800; color: var(--primary); }
+    .breadcrumb { font-size: 13px; color: var(--text-muted); }
+    .breadcrumb a { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+    /* Content */
+    .content { padding: 28px; max-width: 860px; }
+
+    /* Quiz info card */
+    .quiz-info-card { background: #fff; border-radius: var(--radius-xl); border: 1.5px solid var(--border); padding: 28px; margin-bottom: 24px; box-shadow: var(--shadow-sm); }
+    .quiz-info-card h3 { color: var(--primary); margin-bottom: 20px; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+
+    .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    /* Question Card */
+    .question-card {
+      background: #fff;
+      border-radius: var(--radius-xl);
+      border: 1.5px solid var(--border);
+      margin-bottom: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    .question-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+    .question-header {
+      background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .question-num { font-weight: 800; font-size: 14px; }
+    .question-actions { display: flex; gap: 8px; }
+    .q-action-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      width: 30px; height: 30px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: var(--transition);
+    }
+    .q-action-btn:hover { background: rgba(255,255,255,0.3); }
+    .q-action-btn.delete:hover { background: var(--error); }
+    .question-body { padding: 20px; }
+
+    /* Options */
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .option-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      border: 2px solid var(--border);
+      transition: var(--transition);
+      background: #fff;
+    }
+    .option-row:focus-within { border-color: var(--primary); }
+    .option-row.correct-option { border-color: var(--success); background: #F0FDF4; }
+    .option-label-badge {
+      width: 28px; height: 28px;
+      border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12px; color: #fff;
+      flex-shrink: 0;
+    }
+    .opt-color-a { background: #E53E3E; }
+    .opt-color-b { background: #3182CE; }
+    .opt-color-c { background: #38A169; }
+    .opt-color-d { background: #D69E2E; }
+    .option-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      background: transparent;
+      font-family: inherit;
+    }
+    .option-input::placeholder { color: var(--text-light); }
+    .correct-radio { accent-color: var(--success); width: 16px; height: 16px; cursor: pointer; }
+
+    /* Time select */
+    .time-select { display: flex; gap: 8px; flex-wrap: wrap; }
+    .time-btn {
+      padding: 6px 16px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-full);
+      background: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: var(--transition);
+    }
+    .time-btn.active, .time-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    /* Add question button */
+    .add-question-btn {
+      width: 100%;
+      padding: 18px;
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-xl);
+      background: #fff;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: var(--transition);
+      margin-bottom: 24px;
+    }
+    .add-question-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    /* Floating save bar */
+    .save-bar {
+      position: fixed;
+      bottom: 0; left: 260px; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 90;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+    }
+    .save-bar-info { font-size: 14px; color: var(--text-muted); }
+    .save-bar-info strong { color: var(--primary); }
+    .save-bar-actions { display: flex; gap: 10px; }
+
+    /* Correct answer hint */
+    .correct-hint { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+    /* Empty state */
+    .no-questions {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+      background: #fff;
+      border-radius: var(--radius-xl);
+      border: 2px dashed var(--border);
+      margin-bottom: 16px;
+    }
+    .no-questions .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+
+    /* Sidebar overlay mobile */
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,30,77,0.5); z-index: 99; }
+    .sidebar-overlay.open { display: block; }
+
+    @media (max-width: 900px) {
+      .sidebar { left: -260px; transition: left 0.3s ease; }
+      .sidebar.open { left: 0; }
+      .main-content { margin-left: 0; }
+      .save-bar { left: 0; }
+      .topbar { padding: 0 16px; }
+      .content { padding: 16px; }
+      .hamburger-btn { display: flex !important; }
+    }
+    @media (max-width: 600px) {
+      .form-row-2 { grid-template-columns: 1fr; }
+      .options-grid { grid-template-columns: 1fr; }
+      .quiz-info-card { padding: 18px; }
+      .question-body { padding: 14px; }
+      .save-bar { padding: 12px 16px; flex-direction: column; gap: 10px; }
+      .save-bar-actions { width: 100%; }
+      .save-bar-actions .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="top-bar"></div>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <span style="font-size:20px;">❓</span>
+    <span>Quiz<span class="quiz">Bil</span></span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-label">Genel</div>
+    <a href="dashboard.html" class="nav-item">📊 Dashboard</a>
+    <a href="dashboard.html" class="nav-item">🎯 Quiz'lerim</a>
+    <a href="create-quiz.html" class="nav-item active">➕ Yeni Quiz Oluştur</a>
+    <div class="nav-label" style="margin-top:8px;">Oturumlar</div>
+    <a href="#" class="nav-item">▶️ Aktif Oturumlar</a>
+    <a href="history.html" class="nav-item">📁 Geçmiş</a>
+    <div class="nav-label" style="margin-top:8px;">Ayarlar</div>
+    <a href="settings.html" class="nav-item">⚙️ Hesap Ayarları</a>
+    <a href="#" class="nav-item" onclick="logout()">🚪 Çıkış Yap</a>
+  </nav>
+  <div class="sidebar-user">
+    <div class="avatar" id="sidebarAvatar">A</div>
+    <div>
+      <div class="name" id="sidebarName">Demo Kullanıcı</div>
+      <div class="role">Quiz Oluşturucu</div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="hamburger hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" style="display:none;">
+        <span></span><span></span><span></span>
+      </button>
+      <div>
+        <div class="topbar-title">Quiz Oluştur</div>
+        <div class="breadcrumb"><a href="dashboard.html">Dashboard</a> → Yeni Quiz</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <a href="dashboard.html" class="btn btn-ghost btn-sm">← Geri</a>
+      <button class="btn btn-accent btn-sm btn-rounded" onclick="saveQuiz()">💾 Kaydet</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content" style="padding-bottom:80px;">
+
+    <!-- Alert -->
+    <div id="alertBox"></div>
+
+    <!-- Quiz Info -->
+    <div class="quiz-info-card">
+      <h3>📋 Quiz Bilgileri</h3>
+      <div class="form-group">
+        <label class="form-label">Quiz Başlığı *</label>
+        <input class="form-control" type="text" id="quizTitle" placeholder="Örnek: Türkiye Coğrafyası" maxlength="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Açıklama</label>
+        <textarea class="form-control" id="quizDesc" rows="2" placeholder="Quiz hakkında kısa bir açıklama..." style="resize:vertical;"></textarea>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Varsayılan Süre (sn/soru)</label>
+          <div class="time-select" id="defaultTimeSelect">
+            <button class="time-btn" onclick="setDefaultTime(10,this)">10</button>
+            <button class="time-btn active" onclick="setDefaultTime(20,this)">20</button>
+            <button class="time-btn" onclick="setDefaultTime(30,this)">30</button>
+            <button class="time-btn" onclick="setDefaultTime(45,this)">45</button>
+            <button class="time-btn" onclick="setDefaultTime(60,this)">60</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <select class="form-control" id="quizCategory">
+            <option value="">Kategori seç...</option>
+            <option>Genel Kültür</option>
+            <option>Coğrafya</option>
+            <option>Tarih</option>
+            <option>Fen Bilimleri</option>
+            <option>Matematik</option>
+            <option>Edebiyat</option>
+            <option>Teknoloji</option>
+            <option>Diğer</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Difficulty Level Picker -->
+      <div class="form-group">
+        <label class="form-label">🎯 Zorluk Seviyesi</label>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">
+          <label style="cursor:pointer;">
+            <input type="radio" name="difficulty" value="kids" id="diffKids" style="display:none;" checked>
+            <div class="diff-pick-card" data-for="diffKids" onclick="selectDiffCard(this)" style="border:2.5px solid #10B981;background:#D1FAE5;border-radius:14px;padding:14px;text-align:center;">
+              <div style="font-size:28px;">🧒</div>
+              <div style="font-size:13px;font-weight:800;color:#065f46;margin-top:6px;">Çocuklar</div>
+              <div style="font-size:11px;color:#047857;">6-12 yaş</div>
+            </div>
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="difficulty" value="students" id="diffStudents" style="display:none;">
+            <div class="diff-pick-card" data-for="diffStudents" onclick="selectDiffCard(this)" style="border:2.5px solid var(--border);background:var(--bg-gray);border-radius:14px;padding:14px;text-align:center;">
+              <div style="font-size:28px;">📚</div>
+              <div style="font-size:13px;font-weight:800;color:var(--text);margin-top:6px;">Öğrenciler</div>
+              <div style="font-size:11px;color:var(--text-muted);">13-18 yaş</div>
+            </div>
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="difficulty" value="professional" id="diffProfessional" style="display:none;">
+            <div class="diff-pick-card" data-for="diffProfessional" onclick="selectDiffCard(this)" style="border:2.5px solid var(--border);background:var(--bg-gray);border-radius:14px;padding:14px;text-align:center;">
+              <div style="font-size:28px;">💼</div>
+              <div style="font-size:13px;font-weight:800;color:var(--text);margin-top:6px;">Profesyonel</div>
+              <div style="font-size:11px;color:var(--text-muted);">Yetişkin</div>
+            </div>
+          </label>
+          <label style="cursor:pointer;">
+            <input type="radio" name="difficulty" value="expert" id="diffExpert" style="display:none;">
+            <div class="diff-pick-card" data-for="diffExpert" onclick="selectDiffCard(this)" style="border:2.5px solid var(--border);background:var(--bg-gray);border-radius:14px;padding:14px;text-align:center;">
+              <div style="font-size:28px;">🧠</div>
+              <div style="font-size:13px;font-weight:800;color:var(--text);margin-top:6px;">Uzman</div>
+              <div style="font-size:11px;color:var(--text-muted);">İleri Seviye</div>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions Section -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <div>
+        <h3 style="margin-bottom:4px;">Sorular</h3>
+        <p style="color:var(--text-muted);font-size:14px;"><span id="questionCount">0</span> soru eklendi</p>
+      </div>
+      <button class="btn btn-primary btn-sm btn-rounded" onclick="addQuestion()">+ Soru Ekle</button>
+    </div>
+
+    <!-- No questions state -->
+    <div class="no-questions" id="noQuestionsState">
+      <div class="icon">📝</div>
+      <h4 style="color:var(--text-muted);margin-bottom:6px;">Henüz soru eklenmedi</h4>
+      <p style="font-size:14px;">Aşağıdan soru ekleyerek quiz'ini oluştur</p>
+    </div>
+
+    <!-- Questions Container -->
+    <div id="questionsContainer"></div>
+
+    <!-- Add Question Button -->
+    <button class="add-question-btn" onclick="addQuestion()">
+      ➕ Yeni Soru Ekle
+    </button>
+
+  </div><!-- /content -->
+</div><!-- /main-content -->
+
+<!-- Save Bar -->
+<div class="save-bar">
+  <div class="save-bar-info">
+    <strong id="saveBarTitle">Quiz Başlıksız</strong> ·
+    <span id="saveBarCount">0</span> soru
+  </div>
+  <div class="save-bar-actions">
+    <a href="dashboard.html" class="btn btn-ghost">İptal</a>
+    <button class="btn btn-primary btn-rounded" onclick="saveQuiz()">💾 Taslak Kaydet</button>
+    <button class="btn btn-accent btn-rounded" onclick="saveAndLaunch()">▶ Kaydet & Başlat</button>
+  </div>
+</div>
+
+<script>
+  const token = localStorage.getItem('quizbil_token');
+  if (!token) window.location.href = 'login.html';
+  
+  async function loadUser() {
+    try {
+      const userRes = await fetch('http://localhost:3000/api/auth/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!userRes.ok) throw new Error();
+      const userData = await userRes.json();
+      const user = userData.user;
+      document.getElementById('sidebarName').textContent = user.username;
+      const initials = (user.username || 'U').split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+      document.getElementById('sidebarAvatar').textContent = initials;
+    } catch(err) {
+      localStorage.removeItem('quizbil_token');
+      window.location.href = 'login.html';
+    }
+  }
+  loadUser();
+
+  let questions = [];
+  let defaultTime = 20;
+  let questionCounter = 0;
+
+  function setDefaultTime(val, btn) {
+    defaultTime = val;
+    document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  let selectedDifficulty = 'kids';
+
+  function selectDiffCard(card) {
+    const radioId = card.dataset.for;
+    document.getElementById(radioId).checked = true;
+    selectedDifficulty = document.getElementById(radioId).value;
+
+    const diffStyles = {
+      kids: { border: '#10B981', bg: '#D1FAE5' },
+      students: { border: '#3B82F6', bg: '#DBEAFE' },
+      professional: { border: '#8B5CF6', bg: '#EDE9FE' },
+      expert: { border: '#EF4444', bg: '#FEE2E2' }
+    };
+
+    document.querySelectorAll('.diff-pick-card').forEach(c => {
+      c.style.border = '2.5px solid var(--border)';
+      c.style.background = 'var(--bg-gray)';
+    });
+
+    const s = diffStyles[selectedDifficulty];
+    card.style.border = `2.5px solid ${s.border}`;
+    card.style.background = s.bg;
+  }
+
+  function addQuestion() {
+    questionCounter++;
+    const qId = 'q_' + Date.now();
+    questions.push({ id: qId, text: '', type: 'quiz', options: ['', '', '', ''], correct: 0, time: defaultTime });
+    renderQuestions();
+    updateSaveBar();
+    // Scroll to new question
+    setTimeout(() => {
+      const el = document.getElementById('qcard_' + qId);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  }
+
+  function removeQuestion(qId) {
+    if (questions.length <= 1) {
+      showAlert('En az 1 soru olmalıdır.', 'error');
+      return;
+    }
+    questions = questions.filter(q => q.id !== qId);
+    renderQuestions();
+    updateSaveBar();
+  }
+
+  function moveQuestion(qId, dir) {
+    const idx = questions.findIndex(q => q.id === qId);
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= questions.length) return;
+    [questions[idx], questions[newIdx]] = [questions[newIdx], questions[idx]];
+    renderQuestions();
+  }
+
+  function renderQuestions() {
+    const container = document.getElementById('questionsContainer');
+    const noState = document.getElementById('noQuestionsState');
+    noState.style.display = questions.length === 0 ? 'block' : 'none';
+    document.getElementById('questionCount').textContent = questions.length;
+
+    container.innerHTML = questions.map((q, idx) => `
+      <div class="question-card" id="qcard_${q.id}">
+        <div class="question-header">
+          <div class="question-num">Soru ${idx + 1}</div>
+          <div class="question-actions">
+            <button class="q-action-btn" onclick="moveQuestion('${q.id}',-1)" title="Yukarı" ${idx === 0 ? 'disabled style="opacity:0.4"' : ''}>↑</button>
+            <button class="q-action-btn" onclick="moveQuestion('${q.id}',1)" title="Aşağı" ${idx === questions.length-1 ? 'disabled style="opacity:0.4"' : ''}>↓</button>
+            <button class="q-action-btn" onclick="duplicateQuestion('${q.id}')" title="Kopyala">📋</button>
+            <button class="q-action-btn delete" onclick="removeQuestion('${q.id}')" title="Sil">🗑️</button>
+          </div>
+        </div>
+        <div class="question-body">
+          <div class="form-group" style="margin-bottom:12px;">
+            <label class="form-label">Soru Metni *</label>
+            <textarea class="form-control" rows="2"
+              placeholder="Soruyu buraya yazın..."
+              onchange="updateQuestion('${q.id}','text',this.value)"
+              style="resize:vertical;">${q.text}</textarea>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+            <label class="form-label" style="margin:0;">Cevap Seçenekleri</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:12px;color:var(--text-muted);">Tür:</span>
+              <select style="padding:4px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;"
+                onchange="updateQuestionType('${q.id}',this.value)">
+                <option value="quiz" ${q.type==='quiz'?'selected':''}>Çoktan Seçmeli (4 Seçenek)</option>
+                <option value="true_false" ${q.type==='true_false'?'selected':''}>Doğru / Yanlış</option>
+                <option value="short_answer" ${q.type==='short_answer'?'selected':''}>Kısa Cevap</option>
+              </select>
+              <span style="font-size:12px;color:var(--text-muted);">Süre:</span>
+              <select style="padding:4px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;"
+                onchange="updateQuestion('${q.id}','time',parseInt(this.value))">
+                ${[10,20,30,45,60].map(t => \`<option value="\${t}" \${q.time===t?'selected':''}>\${t} sn</option>\`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <p class="correct-hint" style="display:\${q.type === 'short_answer' ? 'none' : 'block'}">✅ Doğru cevabı işaretlemek için sağdaki radyo düğmesine tıkla</p>
+          <div class="options-grid" style="margin-top:8px; \${q.type === 'short_answer' ? 'grid-template-columns:1fr;' : ''}">
+            \${renderOptionsUI(q)}
+          </div>
+        </div>
+      </div>
+    \`).join('');
+  }
+
+  function renderOptionsUI(q) {
+    if (q.type === 'quiz' || !q.type) {
+      return ['A','B','C','D'].map((label, oi) => \`
+        <div class="option-row \${q.correct === oi ? 'correct-option' : ''}" id="optrow_\${q.id}_\${oi}">
+          <div class="option-label-badge opt-color-\${label.toLowerCase()}">\${label}</div>
+          <input class="option-input" type="text"
+            placeholder="Seçenek \${label}..."
+            value="\${q.options[oi] || ''}"
+            onchange="updateOption('\${q.id}',\${oi},this.value)">
+          <input type="radio" class="correct-radio"
+            name="correct_\${q.id}"
+            \${q.correct === oi ? 'checked' : ''}
+            onchange="setCorrect('\${q.id}',\${oi})"
+            title="Doğru cevap">
+        </div>
+      \`).join('');
+    } else if (q.type === 'true_false') {
+      const labels = ['Doğru', 'Yanlış'];
+      return labels.map((label, oi) => \`
+        <div class="option-row \${q.correct === oi ? 'correct-option' : ''}" style="border-left-width: 4px; border-left-color: \${oi === 0 ? 'var(--success)' : 'var(--error)'}">
+          <div class="option-label-badge" style="background: \${oi === 0 ? 'var(--success)' : 'var(--error)'}">\${label === 'Doğru' ? '✓' : '✗'}</div>
+          <input class="option-input" type="text" readonly value="\${label}" style="background:transparent; cursor:default;">
+          <input type="radio" class="correct-radio"
+            name="correct_\${q.id}"
+            \${q.correct === oi ? 'checked' : ''}
+            onchange="setCorrect('\${q.id}',\${oi})"
+            title="Doğru cevap">
+        </div>
+      \`).join('');
+    } else if (q.type === 'short_answer') {
+      return \`
+        <div class="option-row correct-option">
+          <div class="option-label-badge opt-color-a">✍️</div>
+          <input class="option-input" type="text"
+            placeholder="Kabul edilecek doğru cevabı yazın..."
+            value="\${q.options[0] || ''}"
+            onchange="updateOption('\${q.id}',0,this.value)">
+        </div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:6px; padding-left:12px;">Not: Oyuncuların yazdığı cevap, büyük/küçük harf duyarsız olarak bu metinle eşleştirilecektir.</p>
+      \`;
+    }
+  }
+
+  function updateQuestionType(qId, type) {
+    const q = questions.find(q => q.id === qId);
+    if (!q) return;
+    q.type = type;
+    if (type === 'true_false') {
+      q.options = ['Doğru', 'Yanlış', '', ''];
+      if (q.correct > 1) q.correct = 0;
+    } else if (type === 'short_answer') {
+      q.options = [q.options[0] || '', '', '', ''];
+      q.correct = 0;
+    }
+    renderQuestions();
+  }
+
+  function updateQuestion(qId, field, value) {
+    const q = questions.find(q => q.id === qId);
+    if (q) { q[field] = value; updateSaveBar(); }
+  }
+
+  function updateOption(qId, optIdx, value) {
+    const q = questions.find(q => q.id === qId);
+    if (q) { q.options[optIdx] = value; updateSaveBar(); }
+  }
+
+  function setCorrect(qId, optIdx) {
+    const q = questions.find(q => q.id === qId);
+    if (!q) return;
+    q.correct = optIdx;
+    // Update visual
+    for (let i = 0; i < 4; i++) {
+      const row = document.getElementById(`optrow_${qId}_${i}`);
+      if (row) row.classList.toggle('correct-option', i === optIdx);
+    }
+  }
+
+  function duplicateQuestion(qId) {
+    const q = questions.find(q => q.id === qId);
+    if (!q) return;
+    const newQ = { ...q, id: 'q_' + Date.now(), options: [...q.options] };
+    const idx = questions.findIndex(q => q.id === qId);
+    questions.splice(idx + 1, 0, newQ);
+    renderQuestions();
+    updateSaveBar();
+  }
+
+  function updateSaveBar() {
+    const title = document.getElementById('quizTitle').value.trim() || 'Quiz Başlıksız';
+    document.getElementById('saveBarTitle').textContent = title;
+    document.getElementById('saveBarCount').textContent = questions.length;
+  }
+
+  document.getElementById('quizTitle').addEventListener('input', updateSaveBar);
+
+  function validate() {
+    const title = document.getElementById('quizTitle').value.trim();
+    if (!title) { showAlert('Lütfen quiz başlığı girin!', 'error'); return false; }
+    if (questions.length === 0) { showAlert('En az 1 soru eklemelisiniz!', 'error'); return false; }
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      if (!q.text.trim()) { showAlert(`Soru ${i+1}: Soru metni boş bırakılamaz!`, 'error'); return false; }
+      if (q.options.filter(o => o.trim()).length < 2) { showAlert(`Soru ${i+1}: En az 2 seçenek girilmelidir!`, 'error'); return false; }
+    }
+    return true;
+  }
+
+  async function saveQuiz() {
+    if (!validate()) return;
+    const payload = {
+      title: document.getElementById('quizTitle').value.trim(),
+      description: document.getElementById('quizDesc').value.trim(),
+      category: document.getElementById('quizCategory').value,
+      questions: questions
+    };
+
+    try {
+      const res = await fetch('http://localhost:3000/api/quizzes', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showAlert(`✅ Quiz kaydedildi! PIN: ${data.pin}`, 'success');
+        setTimeout(() => window.location.href = 'dashboard.html', 1500);
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch(err) {
+      showAlert('Sunucuya bağlanılamadı.', 'error');
+    }
+  }
+
+  async function saveAndLaunch() {
+    if (!validate()) return;
+    const payload = {
+      title: document.getElementById('quizTitle').value.trim(),
+      description: document.getElementById('quizDesc').value.trim(),
+      category: document.getElementById('quizCategory').value,
+      questions: questions
+    };
+
+    try {
+      const res = await fetch('http://localhost:3000/api/quizzes', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      
+      if (res.ok) {
+        // Now launch it
+        const launchRes = await fetch('http://localhost:3000/api/game/session', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ quiz_id: data.quizId })
+        });
+        const launchData = await launchRes.json();
+        
+        if (launchRes.ok) {
+          localStorage.setItem('active_pin', launchData.pin);
+          localStorage.setItem('active_session_id', launchData.sessionId);
+          window.location.href = `game-host.html?pin=${launchData.pin}`;
+        } else {
+          showAlert(launchData.error, 'error');
+        }
+      } else {
+        showAlert(data.error, 'error');
+      }
+    } catch(err) {
+      showAlert('Sunucuya bağlanılamadı.', 'error');
+    }
+  }
+
+  function showAlert(msg, type) {
+    const box = document.getElementById('alertBox');
+    box.innerHTML = `<div class="alert alert-${type}" style="margin-bottom:16px;">${msg}</div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (type !== 'success') setTimeout(() => box.innerHTML = '', 4000);
+  }
+
+  function logout() {
+    localStorage.removeItem('quizbil_token');
+    window.location.href = 'login.html';
+  }
+
+  // Sidebar mobile
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('sidebarOverlay').classList.toggle('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+
+  // Auto add first question
+  addQuestion();
+</script>
+  <script src="assets/lang.js"></script>
+</body>
+</html>
